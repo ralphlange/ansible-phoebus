@@ -1,0 +1,56 @@
+---
+# Check that the enabled alarm services came up and stay up.
+
+- name: Apply pending alarm service restarts
+  ansible.builtin.meta: flush_handlers
+
+- name: Collect the enabled alarm services
+  ansible.builtin.set_fact:
+    alarm_verify_units: >-
+      {{ ([alarm_server_service_name] if alarm_server_enabled | bool else [])
+       + ([alarm_logger_service_name] if alarm_logger_enabled | bool else [])
+       + ([alarm_config_logger_service_name] if alarm_config_logger_enabled | bool else []) }}
+
+# The logger reports whether it reached Elasticsearch
+- name: Wait for the alarm logger REST API to report Elasticsearch as connected
+  ansible.builtin.uri:
+    url: >-
+      http://{{ ('[' ~ alarm_logger_check_address ~ ']') if ':' in alarm_logger_check_address
+      else alarm_logger_check_address }}:{{ alarm_logger_port }}/
+    return_content: true
+  register: alarm_logger_info
+  # The reply is JSON, but served as text/plain (so not parsed by uri)
+  until:
+    - alarm_logger_info.status == 200
+    - >-
+      '"elastic":{"status":"Connected"' in alarm_logger_info.content
+  retries: 36
+  delay: 5
+  when: alarm_logger_enabled | bool
+
+# A misconfigured Java service usually starts, then fails within seconds
+- name: Let freshly (re)started alarm services settle
+  ansible.builtin.pause:
+    seconds: "{{ alarm_verify_settle_seconds }}"
+  when: alarm_services_restarted | default(false) | bool
+
+- name: Get the state of the alarm services
+  become: true
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+  loop: "{{ alarm_verify_units }}"
+  register: alarm_verify_state
+
+- name: Check that the alarm services are running
+  ansible.builtin.assert:
+    that:
+      - item.status.ActiveState == 'active'
+      - item.status.SubState == 'running'
+    fail_msg: >-
+      Service {{ item.item }} is {{ item.status.ActiveState }}/{{ item.status.SubState }}
+      - see 'journalctl -u {{ item.item }}'
+    success_msg: "Service {{ item.item }} is running"
+    quiet: true
+  loop: "{{ alarm_verify_state.results }}"
+  loop_control:
+    label: "{{ item.item }}"

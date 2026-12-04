@@ -1,0 +1,35 @@
+---
+# Each restart handler also records that a service was (re)started, so the
+# verification waits for the services to settle only when needed.
+
+- name: Restart alarm server
+  become: true
+  ansible.builtin.systemd_service:
+    name: "{{ alarm_server_service_name }}"
+    state: restarted
+    daemon_reload: true
+  when: alarm_manage_services | bool
+
+- name: Restart alarm logger
+  become: true
+  ansible.builtin.systemd_service:
+    name: "{{ alarm_logger_service_name }}"
+    state: restarted
+    daemon_reload: true
+  when: alarm_manage_services | bool
+
+- name: Restart alarm config logger
+  become: true
+  ansible.builtin.systemd_service:
+    name: "{{ alarm_config_logger_service_name }}"
+    state: restarted
+    daemon_reload: true
+  when: alarm_manage_services | bool
+
+- name: Note restarted alarm services
+  ansible.builtin.set_fact:
+    alarm_services_restarted: true
+  listen:
+    - Restart alarm server
+    - Restart alarm logger
+    - Restart alarm config logger

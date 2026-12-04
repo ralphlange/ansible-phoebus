@@ -1,0 +1,11 @@
+---
+- name: Converge
+  hosts: all
+  become: true
+  roles:
+    - role: alarm
+      vars:
+        # Kafka and Elasticsearch run on the same host (see prepare.yml)
+        alarm_kafka_unit: phoebus_services_kafka.service
+        alarm_elasticsearch_unit: phoebus_services_elasticsearch.service
+        alarm_server_install_wrapper: true

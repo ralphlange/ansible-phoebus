@@ -1,0 +1,22 @@
+# {{ ansible_managed }}
+#
+# Alarm logger settings (loaded with -properties)
+
+alarm_topics={{ alarm_logger_topics | join(',') }}
+bootstrap.servers={{ alarm_kafka_server }}
+{% if alarm_kafka_properties | length > 0 %}
+kafka_properties={{ alarm_conf_dir }}/alarm-logger-kafka.properties
+{% endif %}
+
+es_urls={{ alarm_logger_es_urls | join(',') }}
+{% if alarm_logger_es_username | length > 0 %}
+es_auth_username={{ alarm_logger_es_username }}
+es_auth_password={{ alarm_logger_es_password }}
+{% endif %}
+{% if alarm_logger_properties | length > 0 %}
+
+# Site settings
+{% for key, value in alarm_logger_properties | dictsort %}
+{{ key }}={{ value }}
+{% endfor %}
+{% endif %}

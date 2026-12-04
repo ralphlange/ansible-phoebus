@@ -1,0 +1,55 @@
+# {{ ansible_managed }}
+#
+# {{ alarm_unit.description }}
+
+[Unit]
+Description={{ alarm_unit.description }}
+Documentation={{ alarm_unit.documentation }}
+Wants=network-online.target{% for unit in alarm_unit.after %} {{ unit }}{% endfor %}
+
+After=network-online.target{% for unit in alarm_unit.after %} {{ unit }}{% endfor %}
+
+
+[Service]
+Type=simple
+User={{ alarm_unit.user }}
+Group={{ alarm_unit.group }}
+WorkingDirectory={{ alarm_unit.home }}
+Environment="HOME={{ alarm_unit.home }}"
+Environment="JAVA_HOME={{ alarm_java_home }}"
+
+ExecStart={{ alarm_unit.exec_start }}
+
+# A JVM terminated by SIGTERM exits with 143
+SuccessExitStatus=143
+# Kafka or Elasticsearch may not be up yet after a (re)boot
+Restart=on-failure
+RestartSec=10s
+LimitNOFILE=65535
+UMask=0027
+{% if alarm_systemd_sandboxing | bool %}
+
+# Sandboxing: read-only system, private /tmp, no privilege escalation;
+# the service can only write to its state directory
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths={{ alarm_unit.home }}
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+SystemCallArchitectures=native
+{% endif %}
+
+[Install]
+WantedBy=multi-user.target

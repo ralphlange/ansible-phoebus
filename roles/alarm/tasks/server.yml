@@ -1,0 +1,197 @@
+---
+# Alarm server: release archive (jar + lib/) unpacked into a root-owned
+# directory, Phoebus preferences, systemd unit.
+
+- name: Create the alarm server account
+  ansible.builtin.include_tasks: account.yml
+  vars:
+    alarm_account_user: "{{ alarm_server_user }}"
+    alarm_account_group: "{{ alarm_server_group }}"
+    alarm_account_home: "{{ alarm_server_home }}"
+
+# --- Release archive ---
+
+- name: Download the alarm server release
+  become: true
+  ansible.builtin.get_url:
+    url: "{{ alarm_server_url }}"
+    dest: "{{ alarm_download_dir }}/{{ alarm_server_url | urlsplit('path') | basename }}"
+    checksum: "{{ alarm_server_checksum }}"
+    owner: root
+    group: root
+    mode: "0644"
+  register: alarm_server_download
+  retries: 3
+  delay: 10
+  until: alarm_server_download is succeeded
+  when: alarm_server_source == 'url'
+
+- name: Find the locally built alarm server release
+  become: true
+  ansible.builtin.find:
+    paths: "{{ alarm_server_local_dir }}"
+    patterns: "service-alarm-server-*-bin.tar.gz"
+  register: alarm_server_local
+  when: alarm_server_source == 'local'
+
+- name: Fail if there is no locally built alarm server release
+  ansible.builtin.fail:
+    msg: >-
+      No service-alarm-server-*-bin.tar.gz found in {{ alarm_server_local_dir }}.
+      Build Phoebus (e.g. with the phoebus_tools role) or use alarm_server_source: url.
+  when:
+    - alarm_server_source == 'local'
+    - alarm_server_local.matched == 0
+
+- name: Select the alarm server release archive
+  ansible.builtin.set_fact:
+    alarm_server_archive: >-
+      {{ alarm_server_download.dest if alarm_server_source == 'url'
+         else (alarm_server_local.files | sort(attribute='mtime') | last).path }}
+
+# The release directory records the checksum of the archive it was unpacked
+# from, so it is replaced exactly when the archive changes (new version,
+# or a rebuild of a local SNAPSHOT version).
+- name: Get the checksum of the alarm server release archive
+  become: true
+  ansible.builtin.stat:
+    path: "{{ alarm_server_archive }}"
+    checksum_algorithm: sha256
+  register: alarm_server_archive_stat
+
+- name: Get the checksum of the installed alarm server release
+  become: true
+  ansible.builtin.slurp:
+    src: "{{ alarm_root }}/alarm-server/.archive-sha256"
+  register: alarm_server_installed
+  failed_when: false
+
+- name: Install the alarm server release
+  when: >-
+    alarm_server_installed.content is not defined or
+    (alarm_server_installed.content | b64decode | trim) != alarm_server_archive_stat.stat.checksum
+  become: true
+  notify: Restart alarm server
+  block:
+    - name: Remove the previous alarm server release
+      ansible.builtin.file:
+        path: "{{ alarm_root }}/alarm-server"
+        state: absent
+
+    - name: Create the alarm server release directory
+      ansible.builtin.file:
+        path: "{{ alarm_root }}/alarm-server"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Unpack the alarm server release
+      ansible.builtin.unarchive:
+        src: "{{ alarm_server_archive }}"
+        dest: "{{ alarm_root }}/alarm-server"
+        remote_src: true
+        owner: root
+        group: root
+        mode: "u=rwX,go=rX"
+        extra_opts:
+          - --strip-components=1
+
+    - name: Record the checksum of the installed alarm server release
+      ansible.builtin.copy:
+        content: "{{ alarm_server_archive_stat.stat.checksum }}\n"
+        dest: "{{ alarm_root }}/alarm-server/.archive-sha256"
+        owner: root
+        group: root
+        mode: "0644"
+
+- name: Find the alarm server jar
+  ansible.builtin.find:
+    paths: "{{ alarm_root }}/alarm-server"
+    patterns: "service-alarm-server-*.jar"
+    excludes: "*-sources.jar,*-javadoc.jar"
+  register: alarm_server_jars
+
+- name: Fail if the alarm server release has no jar
+  ansible.builtin.fail:
+    msg: "No service-alarm-server-*.jar in {{ alarm_root }}/alarm-server ({{ alarm_server_archive }})."
+  when: alarm_server_jars.matched != 1
+
+- name: Note the alarm server jar
+  ansible.builtin.set_fact:
+    alarm_server_jar: "{{ alarm_server_jars.files[0].path }}"
+
+# --- Configuration ---
+
+- name: Create the alarm server preferences
+  become: true
+  ansible.builtin.template:
+    src: alarm-server.ini.j2
+    dest: "{{ alarm_server_settings_file }}"
+    owner: root
+    group: root
+    mode: "0644"
+  when: alarm_server_manage_settings | bool
+  notify: Restart alarm server
+
+- name: Create the alarm server Kafka client properties
+  ansible.builtin.include_tasks: kafka_properties.yml
+  vars:
+    alarm_kafka_properties_file: "{{ alarm_conf_dir }}/alarm-server-kafka.properties"
+    alarm_kafka_properties_group: "{{ alarm_server_group }}"
+    alarm_kafka_properties_handler: Restart alarm server
+
+# --- Service ---
+
+- name: Create the alarm server systemd unit
+  become: true
+  ansible.builtin.template:
+    src: alarm.service.j2
+    dest: "/etc/systemd/system/{{ alarm_server_service_name }}.service"
+    owner: root
+    group: root
+    mode: "0644"
+  vars:
+    alarm_unit:
+      description: "Phoebus alarm server ({{ alarm_config_name }})"
+      documentation: https://control-system-studio.readthedocs.io/en/latest/services/alarm-server/doc/index.html
+      user: "{{ alarm_server_user }}"
+      group: "{{ alarm_server_group }}"
+      home: "{{ alarm_server_home }}"
+      after: "{{ [alarm_kafka_unit] | select | list }}"
+      exec_start: >-
+        {{ alarm_java_home }}/bin/java {{ alarm_server_java_opts }}
+        -jar {{ alarm_server_jar }}
+        {{ alarm_server_args }}
+        -noshell
+  notify: Restart alarm server
+
+- name: Install the alarm-server command line wrapper
+  become: true
+  ansible.builtin.template:
+    src: wrapper.sh.j2
+    dest: "{{ alarm_server_wrapper_path }}"
+    owner: root
+    group: root
+    mode: "0755"
+  vars:
+    alarm_wrapper_description: |-
+      Phoebus alarm server command line, set up for the alarm configuration
+      '{{ alarm_config_name }}'. Run '{{ alarm_server_wrapper_path | basename }} -help' for options, e.g.
+        {{ alarm_server_wrapper_path | basename }} -export config.xml
+        {{ alarm_server_wrapper_path | basename }} -import config.xml
+      Later options override the defaults, e.g. '-config Other'.
+      The service itself is managed by systemd: 'systemctl status {{ alarm_server_service_name }}'
+    alarm_wrapper_java_opts: "{{ alarm_server_java_opts }}"
+    alarm_wrapper_jar: "{{ alarm_server_jar }}"
+    alarm_wrapper_args: "{{ alarm_server_args }}"
+  when: alarm_server_install_wrapper | bool
+
+- name: Enable and start the alarm server
+  become: true
+  ansible.builtin.systemd_service:
+    name: "{{ alarm_server_service_name }}"
+    state: started
+    enabled: true
+    daemon_reload: true
+  when: alarm_manage_services | bool

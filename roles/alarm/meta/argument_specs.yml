@@ -1,0 +1,308 @@
+---
+argument_specs:
+  main:
+    short_description: Phoebus alarm services as systemd services
+    description:
+      - Installs the Phoebus alarm server, alarm logger and alarm config logger,
+        each under its own unprivileged account, as sandboxed systemd services.
+      - Java, Kafka, Elasticsearch (for the alarm logger) and, for the C(local)
+        artifact source, a Phoebus build have to be provided separately.
+    options:
+      # --- Common ---
+      alarm_config_name:
+        type: str
+        default: Accelerator
+        description: Alarm configuration name, also the name of its Kafka topic.
+      alarm_kafka_server:
+        type: str
+        default: localhost:9092
+        description: Kafka bootstrap servers (host:port[,host:port...]).
+      alarm_kafka_properties:
+        type: dict
+        default: {}
+        description: Additional Kafka client settings (e.g. SASL/TLS), for all components.
+      alarm_java_home:
+        type: path
+        default: /opt/epics-tools/lib/jvm/jdk-21
+        description: Java (21 or newer) used to run the services.
+      alarm_root:
+        type: path
+        default: /opt/epics-tools/services/alarm
+        description: Installation root (release files, owned by root).
+      alarm_conf_dir:
+        type: path
+        default: /opt/epics-tools/services/alarm/conf
+        description: Directory of the generated configuration files.
+      alarm_download_dir:
+        type: path
+        default: /opt/epics-tools/services/alarm/downloads
+        description: Directory of the downloaded release archives.
+      alarm_maven_repo_url:
+        type: str
+        default: https://repo1.maven.org/maven2
+        description: Maven repository used by the default artifact URLs.
+      alarm_manage_services:
+        type: bool
+        default: true
+        description:
+          - Enable and start the services, restart them when their files change.
+          - Set to false to only install them, e.g. when building an image without systemd.
+      alarm_verify_services:
+        type: bool
+        default: true
+        description: Check that the services came up and stay up.
+      alarm_verify_settle_seconds:
+        type: int
+        default: 15
+        description: Seconds to wait after a (re)start before checking that the services stay up.
+      alarm_kafka_unit:
+        type: str
+        default: ""
+        description: systemd unit of a Kafka on the same host (After= and Wants=).
+      alarm_elasticsearch_unit:
+        type: str
+        default: ""
+        description: systemd unit of an Elasticsearch on the same host, for the alarm logger.
+      alarm_systemd_sandboxing:
+        type: bool
+        default: true
+        description: Add sandboxing directives (ProtectSystem=strict etc.) to the units.
+
+      # --- Alarm server ---
+      alarm_server_enabled:
+        type: bool
+        default: true
+        description: Install the alarm server.
+      alarm_server_service_name:
+        type: str
+        default: alarm-server
+        description: Name of the systemd service.
+      alarm_server_user:
+        type: str
+        default: alarm-server
+        description: System account the service runs as.
+      alarm_server_group:
+        type: str
+        default: alarm-server
+        description: Group of that account.
+      alarm_server_home:
+        type: path
+        default: /var/lib/alarm-server
+        description: State directory, the only directory the service can write to.
+      alarm_server_source:
+        type: str
+        choices: [url, local]
+        default: url
+        description:
+          - C(url) downloads I(alarm_server_url), verified against I(alarm_server_checksum).
+          - C(local) uses the newest service-alarm-server-*-bin.tar.gz in I(alarm_server_local_dir).
+      alarm_server_version:
+        type: str
+        default: 6.0.0
+        description: Version used by the default I(alarm_server_url).
+      alarm_server_url:
+        type: str
+        description: URL of the release archive (service-alarm-server-*-bin.tar.gz).
+      alarm_server_checksum:
+        type: str
+        description: Checksum of that archive, as "<algorithm>:<hex digest>".
+      alarm_server_local_dir:
+        type: path
+        default: /opt/epics-tools/tools/phoebus/lib/phoebus/services/alarm-server/target
+        description: Directory with a locally built release archive.
+      alarm_server_java_opts:
+        type: str
+        default: -Xms128m -Xmx512m
+        description: JVM options.
+      alarm_server_manage_settings:
+        type: bool
+        default: true
+        description: Generate I(alarm_server_settings_file); false uses an existing file.
+      alarm_server_settings_file:
+        type: path
+        default: /opt/epics-tools/services/alarm/conf/alarm-server.ini
+        description: Phoebus preferences file of the alarm server.
+      alarm_ca_addr_list:
+        type: str
+        default: ""
+        description: Channel Access address list.
+      alarm_ca_auto_addr_list:
+        type: bool
+        default: true
+        description: Channel Access automatic address list.
+      alarm_pva_addr_list:
+        type: str
+        default: ""
+        description: PV Access address list.
+      alarm_pva_auto_addr_list:
+        type: bool
+        default: true
+        description: PV Access automatic address list.
+      alarm_mail_host:
+        type: str
+        default: localhost
+        description: SMTP server for alarm notifications.
+      alarm_mail_port:
+        type: int
+        default: 25
+        description: SMTP port.
+      alarm_mail_from:
+        type: str
+        default: ""
+        description: Sender address of alarm notifications.
+      alarm_server_install_wrapper:
+        type: bool
+        default: false
+        description: Install a command line wrapper for the alarm server tools (-import, -export).
+      alarm_server_wrapper_path:
+        type: path
+        default: /usr/local/bin/alarm-server
+        description: Path of that wrapper.
+      alarm_server_preferences:
+        type: dict
+        default: {}
+        description: Further Phoebus preferences as "package/key" -> value.
+
+      # --- Alarm logger ---
+      alarm_logger_enabled:
+        type: bool
+        default: true
+        description: Install the alarm logger.
+      alarm_logger_service_name:
+        type: str
+        default: alarm-logger
+        description: Name of the systemd service.
+      alarm_logger_user:
+        type: str
+        default: alarm-logger
+        description: System account the service runs as.
+      alarm_logger_group:
+        type: str
+        default: alarm-logger
+        description: Group of that account.
+      alarm_logger_home:
+        type: path
+        default: /var/lib/alarm-logger
+        description: State directory, the only directory the service can write to.
+      alarm_logger_source:
+        type: str
+        choices: [local, url]
+        default: local
+        description:
+          - C(local) uses the newest service-alarm-logger-*.jar in I(alarm_logger_local_dir).
+          - C(url) downloads I(alarm_logger_url), verified against I(alarm_logger_checksum).
+          - Maven Central only has the plain jar without dependencies, which does not run on its own.
+      alarm_logger_local_dir:
+        type: path
+        default: /opt/epics-tools/tools/phoebus/lib/phoebus/services/alarm-logger/target
+        description: Directory with a locally built (Spring Boot) jar.
+      alarm_logger_url:
+        type: str
+        default: ""
+        description: URL of a (Spring Boot) jar.
+      alarm_logger_checksum:
+        type: str
+        default: ""
+        description: Checksum of that jar, as "<algorithm>:<hex digest>".
+      alarm_logger_java_opts:
+        type: str
+        default: -Xms128m -Xmx512m
+        description: JVM options.
+      alarm_logger_topics:
+        type: list
+        elements: str
+        description: Alarm configurations (topics) to log. Default is I(alarm_config_name).
+      alarm_logger_port:
+        type: int
+        default: 9000
+        description: Port of the REST API (9000 is the Phoebus client default).
+      alarm_logger_listen_address:
+        type: str
+        default: ""
+        description: Address the REST API listens on; empty for all interfaces.
+      alarm_logger_es_urls:
+        type: list
+        elements: str
+        default: [http://localhost:9200]
+        description: Elasticsearch node URLs.
+      alarm_logger_es_username:
+        type: str
+        default: ""
+        description: Elasticsearch user name; empty for no authentication.
+      alarm_logger_es_password:
+        type: str
+        default: ""
+        no_log: true
+        description: Elasticsearch password.
+      alarm_logger_properties:
+        type: dict
+        default: {}
+        description: Further alarm logger properties (e.g. date_span_units, retain_indices_count).
+
+      # --- Alarm config logger ---
+      alarm_config_logger_enabled:
+        type: bool
+        default: true
+        description: Install the alarm config logger.
+      alarm_config_logger_service_name:
+        type: str
+        default: alarm-config-logger
+        description: Name of the systemd service.
+      alarm_config_logger_user:
+        type: str
+        default: alarm-config-logger
+        description: System account the service runs as.
+      alarm_config_logger_group:
+        type: str
+        default: alarm-config-logger
+        description: Group of that account.
+      alarm_config_logger_home:
+        type: path
+        default: /var/lib/alarm-config-logger
+        description: State directory, the only directory the service can write to.
+      alarm_config_logger_source:
+        type: str
+        choices: [local, url]
+        default: local
+        description: Where the jar comes from - see I(alarm_logger_source).
+      alarm_config_logger_local_dir:
+        type: path
+        default: /opt/epics-tools/tools/phoebus/lib/phoebus/services/alarm-config-logger/target
+        description: Directory with a locally built (Spring Boot) jar.
+      alarm_config_logger_url:
+        type: str
+        default: ""
+        description: URL of a (Spring Boot) jar.
+      alarm_config_logger_checksum:
+        type: str
+        default: ""
+        description: Checksum of that jar, as "<algorithm>:<hex digest>".
+      alarm_config_logger_java_opts:
+        type: str
+        default: -Xms64m -Xmx256m
+        description: JVM options.
+      alarm_config_logger_topics:
+        type: list
+        elements: str
+        description: Alarm configurations (topics) to record. Default is I(alarm_config_name).
+      alarm_config_logger_repo_dir:
+        type: path
+        default: /var/lib/alarm-config-logger/repo
+        description: Local git repository.
+      alarm_config_logger_remote_url:
+        type: str
+        default: ""
+        description: Remote git repository to push every change to; empty for local only.
+      alarm_config_logger_remote_username:
+        type: str
+        default: ""
+        description: User name for the remote repository.
+      alarm_config_logger_remote_password:
+        type: str
+        default: ""
+        no_log: true
+        description: Password for the remote repository.
+      alarm_config_logger_use_ssh_keys:
+        type: bool
+        default: false
+        description: Push with the service account's SSH keys instead of a password.

@@ -1,0 +1,9 @@
+#!/bin/sh
+# {{ ansible_managed }}
+#
+{% for line in alarm_wrapper_description.splitlines() %}
+# {{ line }}
+{% endfor %}
+
+export JAVA_HOME={{ alarm_java_home }}
+exec "$JAVA_HOME/bin/java" {{ alarm_wrapper_java_opts }} -jar {{ alarm_wrapper_jar }} {{ alarm_wrapper_args }} "$@"

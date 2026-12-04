@@ -1,0 +1,73 @@
+---
+# Alarm logger: Spring Boot jar, properties file (may contain the
+# Elasticsearch password: readable by root and the service group only),
+# systemd unit.
+
+- name: Create the alarm logger account
+  ansible.builtin.include_tasks: account.yml
+  vars:
+    alarm_account_user: "{{ alarm_logger_user }}"
+    alarm_account_group: "{{ alarm_logger_group }}"
+    alarm_account_home: "{{ alarm_logger_home }}"
+
+- name: Install the alarm logger jar
+  ansible.builtin.include_tasks: install_jar.yml
+  vars:
+    alarm_jar_component: alarm-logger
+    alarm_jar_source: "{{ alarm_logger_source }}"
+    alarm_jar_local_dir: "{{ alarm_logger_local_dir }}"
+    alarm_jar_pattern: "service-alarm-logger-*.jar"
+    alarm_jar_url: "{{ alarm_logger_url }}"
+    alarm_jar_checksum: "{{ alarm_logger_checksum }}"
+    alarm_jar_handler: Restart alarm logger
+
+- name: Create the alarm logger properties
+  become: true
+  ansible.builtin.template:
+    src: alarm-logger.properties.j2
+    dest: "{{ alarm_conf_dir }}/alarm-logger.properties"
+    owner: root
+    group: "{{ alarm_logger_group }}"
+    mode: "0640"
+  notify: Restart alarm logger
+
+- name: Create the alarm logger Kafka client properties
+  ansible.builtin.include_tasks: kafka_properties.yml
+  vars:
+    alarm_kafka_properties_file: "{{ alarm_conf_dir }}/alarm-logger-kafka.properties"
+    alarm_kafka_properties_group: "{{ alarm_logger_group }}"
+    alarm_kafka_properties_handler: Restart alarm logger
+
+- name: Create the alarm logger systemd unit
+  become: true
+  ansible.builtin.template:
+    src: alarm.service.j2
+    dest: "/etc/systemd/system/{{ alarm_logger_service_name }}.service"
+    owner: root
+    group: root
+    mode: "0644"
+  vars:
+    alarm_unit:
+      description: "Phoebus alarm logger ({{ alarm_logger_topics | join(', ') }})"
+      documentation: https://control-system-studio.readthedocs.io/en/latest/services/alarm-logger/doc/index.html
+      user: "{{ alarm_logger_user }}"
+      group: "{{ alarm_logger_group }}"
+      home: "{{ alarm_logger_home }}"
+      after: "{{ [alarm_kafka_unit, alarm_elasticsearch_unit] | select | list }}"
+      exec_start: >-
+        {{ alarm_java_home }}/bin/java {{ alarm_logger_java_opts }}
+        {{ alarm_logger_spring_opts }}
+        -jar {{ alarm_root }}/alarm-logger/alarm-logger.jar
+        {{ alarm_logger_args }}
+        -noshell
+  notify: Restart alarm logger
+
+
+- name: Enable and start the alarm logger
+  become: true
+  ansible.builtin.systemd_service:
+    name: "{{ alarm_logger_service_name }}"
+    state: started
+    enabled: true
+    daemon_reload: true
+  when: alarm_manage_services | bool

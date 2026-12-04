@@ -30,6 +30,7 @@ jobs:
         # Roles with a molecule/default scenario
         role:
           - phoebus_dependencies
+          - alarm
         distro:
           - rockylinux/rockylinux:9
           - ubuntu:24.04

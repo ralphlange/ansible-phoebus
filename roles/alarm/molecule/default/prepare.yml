@@ -1,0 +1,71 @@
+---
+# Everything the alarm role expects to be in place: Java, Kafka and
+# Elasticsearch (from this collection's roles), and the alarm services built
+# from source (Maven Central only has plain jars of the alarm logger and
+# alarm config logger, which do not run on their own). converge.yml installs
+# the alarm server from Maven Central, side_effect.yml from this build.
+- name: Prepare
+  hosts: all
+  become: true
+  vars:
+    phoebus_version: v6.0.0
+    phoebus_src: /opt/epics-tools/tools/phoebus/lib/phoebus
+
+    phoebus_services_kafka_cluster_id: "wa2W389TTNWKmvRX0WMENA"
+    phoebus_services_elasticsearch_java_opts: "-Xms1g -Xmx1g"
+
+  pre_tasks:
+    # The collection's roles install files owned by this account,
+    # but expect it to exist already
+    - name: Create the csstudio account
+      ansible.builtin.user:
+        name: csstudio
+        system: true
+        shell: /sbin/nologin
+        create_home: true
+        home: /var/lib/csstudio
+
+  roles:
+    - role: phoebus_dependencies
+    - role: phoebus_services_kafka
+    - role: phoebus_services_elasticsearch
+
+  tasks:
+    # Same layout as the phoebus_tools role's build, which is where the
+    # alarm role looks for local builds by default; only the services
+    # (and what they need) are built, to save time
+    - name: Ensure the Phoebus source directory exists
+      ansible.builtin.file:
+        path: "{{ phoebus_src }}"
+        state: directory
+        owner: csstudio
+        group: csstudio
+        mode: "0755"
+
+    - name: Check out Phoebus {{ phoebus_version }}
+      become: true
+      become_user: csstudio
+      ansible.builtin.git:
+        repo: https://github.com/ControlSystemStudio/phoebus.git
+        dest: "{{ phoebus_src }}"
+        version: "{{ phoebus_version }}"
+        depth: 1
+
+    - name: Build the alarm services
+      become: true
+      become_user: csstudio
+      ansible.builtin.command:
+        cmd: >-
+          /opt/epics-tools/lib/apache-maven-3.9.9/bin/mvn --batch-mode --quiet
+          --projects services/alarm-server,services/alarm-logger,services/alarm-config-logger
+          --also-make
+          install -DskipTests -Dmaven.javadoc.skip=true
+        chdir: "{{ phoebus_src }}"
+        creates: "{{ phoebus_src }}/services/alarm-config-logger/target"
+      environment:
+        JAVA_HOME: /opt/epics-tools/lib/jvm/jdk-21
+        HOME: /var/lib/csstudio
+      register: alarm_test_phoebus_build
+      retries: 2
+      delay: 10
+      until: alarm_test_phoebus_build is succeeded

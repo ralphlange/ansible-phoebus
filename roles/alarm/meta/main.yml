@@ -1,0 +1,26 @@
+---
+galaxy_info:
+  role_name: alarm
+  namespace: org
+  author: Phoebus Team
+  description: >-
+    Phoebus alarm services (alarm server, alarm logger, alarm config logger)
+    as systemd services
+  license: EPL-1.0
+  min_ansible_version: "2.15"
+  platforms:
+    - name: EL
+      versions:
+        - "9"
+    - name: Ubuntu
+      versions:
+        - noble
+  galaxy_tags:
+    - phoebus
+    - epics
+    - alarm
+
+# No role dependencies: Java, Kafka, Elasticsearch and (for the 'local'
+# artifact source) a Phoebus build have to be provided separately, by this
+# collection's roles or otherwise - see README.md.
+dependencies: []

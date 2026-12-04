@@ -1,0 +1,31 @@
+---
+# Unprivileged system account of one component, with its state directory
+# (the only place the service can write to).
+# Parameters: alarm_account_user, alarm_account_group, alarm_account_home
+
+- name: Ensure the service group exists - {{ alarm_account_group }}
+  become: true
+  ansible.builtin.group:
+    name: "{{ alarm_account_group }}"
+    system: true
+    state: present
+
+- name: Ensure the service user exists - {{ alarm_account_user }}
+  become: true
+  ansible.builtin.user:
+    name: "{{ alarm_account_user }}"
+    group: "{{ alarm_account_group }}"
+    system: true
+    home: "{{ alarm_account_home }}"
+    create_home: false
+    shell: /sbin/nologin
+    state: present
+
+- name: Ensure the state directory exists - {{ alarm_account_home }}
+  become: true
+  ansible.builtin.file:
+    path: "{{ alarm_account_home }}"
+    state: directory
+    owner: "{{ alarm_account_user }}"
+    group: "{{ alarm_account_group }}"
+    mode: "0750"

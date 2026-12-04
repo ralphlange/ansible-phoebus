@@ -1,0 +1,64 @@
+---
+# Install the (Spring Boot) jar of one component as
+# <alarm_root>/<alarm_jar_component>/<alarm_jar_component>.jar, owned by root.
+# Parameters: alarm_jar_component (e.g. alarm-logger), alarm_jar_source,
+#   alarm_jar_local_dir, alarm_jar_pattern, alarm_jar_url, alarm_jar_checksum,
+#   alarm_jar_handler
+
+- name: Create the release directory of {{ alarm_jar_component }}
+  become: true
+  ansible.builtin.file:
+    path: "{{ alarm_root }}/{{ alarm_jar_component }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Download the jar of {{ alarm_jar_component }}
+  become: true
+  ansible.builtin.get_url:
+    url: "{{ alarm_jar_url }}"
+    dest: "{{ alarm_root }}/{{ alarm_jar_component }}/{{ alarm_jar_component }}.jar"
+    checksum: "{{ alarm_jar_checksum }}"
+    owner: root
+    group: root
+    mode: "0644"
+  register: alarm_jar_download
+  retries: 3
+  delay: 10
+  until: alarm_jar_download is succeeded
+  when: alarm_jar_source == 'url'
+  notify: "{{ alarm_jar_handler }}"
+
+- name: Find the locally built jar of {{ alarm_jar_component }}
+  become: true
+  ansible.builtin.find:
+    paths: "{{ alarm_jar_local_dir }}"
+    patterns: "{{ alarm_jar_pattern }}"
+    excludes: "*-sources.jar,*-javadoc.jar"
+  register: alarm_jar_local
+  when: alarm_jar_source == 'local'
+
+- name: Fail if there is no locally built jar of {{ alarm_jar_component }}
+  ansible.builtin.fail:
+    msg: >-
+      No {{ alarm_jar_pattern }} found in {{ alarm_jar_local_dir }}.
+      Build Phoebus (e.g. with the phoebus_tools role), or provide the jar
+      through the 'url' source.
+  when:
+    - alarm_jar_source == 'local'
+    - alarm_jar_local.matched == 0
+
+# Copied (not linked), so a rebuild does not change the running service
+# behind the role's back; the copy changes exactly when the jar does.
+- name: Install the locally built jar of {{ alarm_jar_component }}
+  become: true
+  ansible.builtin.copy:
+    src: "{{ (alarm_jar_local.files | sort(attribute='mtime') | last).path }}"
+    dest: "{{ alarm_root }}/{{ alarm_jar_component }}/{{ alarm_jar_component }}.jar"
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0644"
+  when: alarm_jar_source == 'local'
+  notify: "{{ alarm_jar_handler }}"

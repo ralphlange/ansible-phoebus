@@ -1,0 +1,15 @@
+---
+# Runs after the idempotence check: switch the alarm server to the locally
+# built release (the 'local' source, as used with phoebus_tools). This
+# replaces the installed release and restarts the service; the tests then
+# run against it.
+- name: Side effect - alarm server from the local build
+  hosts: all
+  become: true
+  roles:
+    - role: alarm
+      vars:
+        alarm_kafka_unit: phoebus_services_kafka.service
+        alarm_elasticsearch_unit: phoebus_services_elasticsearch.service
+        alarm_server_install_wrapper: true
+        alarm_server_source: local

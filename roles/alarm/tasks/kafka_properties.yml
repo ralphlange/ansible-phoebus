@@ -1,0 +1,24 @@
+---
+# Kafka client properties of one component (may contain credentials:
+# readable by root and the component's group only).
+# Parameters: alarm_kafka_properties_file, alarm_kafka_properties_group,
+#             alarm_kafka_properties_handler
+
+- name: Create Kafka client properties {{ alarm_kafka_properties_file }}
+  become: true
+  ansible.builtin.template:
+    src: kafka-client.properties.j2
+    dest: "{{ alarm_kafka_properties_file }}"
+    owner: root
+    group: "{{ alarm_kafka_properties_group }}"
+    mode: "0640"
+  when: alarm_kafka_properties | length > 0
+  notify: "{{ alarm_kafka_properties_handler }}"
+
+- name: Remove unused Kafka client properties {{ alarm_kafka_properties_file }}
+  become: true
+  ansible.builtin.file:
+    path: "{{ alarm_kafka_properties_file }}"
+    state: absent
+  when: alarm_kafka_properties | length == 0
+  notify: "{{ alarm_kafka_properties_handler }}"

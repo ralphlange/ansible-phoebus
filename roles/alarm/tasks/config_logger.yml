@@ -1,0 +1,86 @@
+---
+# Alarm config logger: Spring Boot jar, properties file (may contain the
+# git password: readable by root and the service group only), git
+# repository in the state directory, systemd unit.
+
+- name: Create the alarm config logger account
+  ansible.builtin.include_tasks: account.yml
+  vars:
+    alarm_account_user: "{{ alarm_config_logger_user }}"
+    alarm_account_group: "{{ alarm_config_logger_group }}"
+    alarm_account_home: "{{ alarm_config_logger_home }}"
+
+- name: Ensure the alarm config logger repository directory exists
+  become: true
+  ansible.builtin.file:
+    path: "{{ alarm_config_logger_repo_dir }}"
+    state: directory
+    owner: "{{ alarm_config_logger_user }}"
+    group: "{{ alarm_config_logger_group }}"
+    mode: "0750"
+
+- name: Install the alarm config logger jar
+  ansible.builtin.include_tasks: install_jar.yml
+  vars:
+    alarm_jar_component: alarm-config-logger
+    alarm_jar_source: "{{ alarm_config_logger_source }}"
+    alarm_jar_local_dir: "{{ alarm_config_logger_local_dir }}"
+    alarm_jar_pattern: "service-alarm-config-logger-*.jar"
+    alarm_jar_url: "{{ alarm_config_logger_url }}"
+    alarm_jar_checksum: "{{ alarm_config_logger_checksum }}"
+    alarm_jar_handler: Restart alarm config logger
+
+# Credentials go into this file, not onto the command line (where every
+# local user could read them)
+- name: Create the alarm config logger properties
+  become: true
+  ansible.builtin.template:
+    src: alarm-config-logger.properties.j2
+    dest: "{{ alarm_conf_dir }}/alarm-config-logger.properties"
+    owner: root
+    group: "{{ alarm_config_logger_group }}"
+    mode: "0640"
+  notify: Restart alarm config logger
+
+- name: Create the alarm config logger Kafka client properties
+  ansible.builtin.include_tasks: kafka_properties.yml
+  vars:
+    alarm_kafka_properties_file: "{{ alarm_conf_dir }}/alarm-config-logger-kafka.properties"
+    alarm_kafka_properties_group: "{{ alarm_config_logger_group }}"
+    alarm_kafka_properties_handler: Restart alarm config logger
+
+# The config logger has no -noshell option: its command shell exits the
+# service at the end of input. 'sleep infinity |' gives it an input that
+# never ends (instead of /dev/null).
+- name: Create the alarm config logger systemd unit
+  become: true
+  ansible.builtin.template:
+    src: alarm.service.j2
+    dest: "/etc/systemd/system/{{ alarm_config_logger_service_name }}.service"
+    owner: root
+    group: root
+    mode: "0644"
+  vars:
+    alarm_unit:
+      description: "Phoebus alarm config logger ({{ alarm_config_logger_topics | join(', ') }})"
+      documentation: https://github.com/ControlSystemStudio/phoebus/tree/master/services/alarm-config-logger
+      user: "{{ alarm_config_logger_user }}"
+      group: "{{ alarm_config_logger_group }}"
+      home: "{{ alarm_config_logger_home }}"
+      after: "{{ [alarm_kafka_unit] | select | list }}"
+      exec_start: >-
+        /bin/sh -c 'sleep infinity | exec {{ alarm_java_home }}/bin/java
+        {{ alarm_config_logger_java_opts }}
+        -jar {{ alarm_root }}/alarm-config-logger/alarm-config-logger.jar
+        {{ alarm_config_logger_args }}'
+  notify: Restart alarm config logger
+
+
+- name: Enable and start the alarm config logger
+  become: true
+  ansible.builtin.systemd_service:
+    name: "{{ alarm_config_logger_service_name }}"
+    state: started
+    enabled: true
+    daemon_reload: true
+  when: alarm_manage_services | bool
