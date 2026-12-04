@@ -52,6 +52,8 @@
 
 - name: Format Kafka storage for KRaft mode
   become: true
+  # As the service account: the files it creates belong to the broker
+  become_user: "{{ phoebus_services_kafka_account }}"
   ansible.builtin.command:
     cmd: >-
       {{ phoebus_services_kafka_release_dir }}/bin/kafka-storage.sh format
@@ -59,6 +61,8 @@
       --config {{ phoebus_services_kafka_conf_dir }}/server.properties
       --ignore-formatted
     creates: "{{ phoebus_services_kafka_logs_path }}/meta.properties"
+  environment:
+    JAVA_HOME: "{{ phoebus_services_kafka_java_home }}"
   notify: Restart Kafka service
 
 - name: Install Kafka systemd unit
