@@ -1,0 +1,27 @@
+# {{ ansible_managed }}
+#
+# Phoebus preferences of the alarm server ({{ alarm_config_name }}).
+# Kafka server and alarm configuration are given on the command line.
+
+# Channel Access
+org.phoebus.pv.ca/addr_list={{ alarm_ca_addr_list }}
+org.phoebus.pv.ca/auto_addr_list={{ alarm_ca_auto_addr_list | bool | lower }}
+
+# PV Access
+org.phoebus.pv.pva/epics_pva_addr_list={{ alarm_pva_addr_list }}
+org.phoebus.pv.pva/epics_pva_auto_addr_list={{ alarm_pva_auto_addr_list | bool | lower }}
+
+# Email
+org.phoebus.email/mailhost={{ alarm_mail_host }}
+org.phoebus.email/mailport={{ alarm_mail_port }}
+org.phoebus.email/from={{ alarm_mail_from }}
+{% if alarm_mail_from | length > 0 %}
+org.phoebus.applications.alarm/automated_email_sender={{ alarm_mail_from }}
+{% endif %}
+{% if alarm_server_preferences | length > 0 %}
+
+# Site settings
+{% for key, value in alarm_server_preferences | dictsort %}
+{{ key }}={{ value }}
+{% endfor %}
+{% endif %}

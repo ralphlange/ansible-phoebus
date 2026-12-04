@@ -1,0 +1,14 @@
+# {{ ansible_managed }}
+#
+# Alarm config logger settings (loaded with -properties)
+
+alarm_topics={{ alarm_config_logger_topics | join(',') }}
+bootstrap.servers={{ alarm_kafka_server }}
+kafka_properties={{ (alarm_conf_dir ~ '/alarm-config-logger-kafka.properties') if alarm_kafka_properties | length > 0 else '' }}
+
+local.location={{ alarm_config_logger_repo_dir }}
+# Empty: no remote repository (the built-in default is a placeholder URL)
+remote.location={{ alarm_config_logger_remote_url }}
+use_ssh_keys={{ alarm_config_logger_use_ssh_keys | bool | lower }}
+username={{ alarm_config_logger_remote_username }}
+password={{ alarm_config_logger_remote_password }}

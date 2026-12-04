@@ -1,0 +1,25 @@
+---
+# Internal variables (not meant to be overridden)
+
+# Command line of the alarm server (service and wrapper)
+alarm_server_args: >-
+  -server {{ alarm_kafka_server }}
+  -config {{ alarm_config_name }}
+  -settings {{ alarm_server_settings_file }}
+  {{ ('-kafka_properties ' ~ alarm_conf_dir ~ '/alarm-server-kafka.properties')
+     if alarm_kafka_properties | length > 0 else '' }}
+
+# Spring Boot settings of the alarm logger have to be Java system
+# properties (the logger rejects unknown command line options)
+alarm_logger_spring_opts: >-
+  -Dserver.port={{ alarm_logger_port }}
+  {{ ('-Dserver.address=' ~ alarm_logger_listen_address) if alarm_logger_listen_address | length > 0 else '' }}
+
+# Everything else comes from the properties files
+alarm_logger_args: "-properties {{ alarm_conf_dir }}/alarm-logger.properties"
+alarm_config_logger_args: "-properties {{ alarm_conf_dir }}/alarm-config-logger.properties"
+
+# Where the verification reaches the alarm logger's REST API
+alarm_logger_check_address: >-
+  {{ '127.0.0.1' if alarm_logger_listen_address in ['', '0.0.0.0', '::']
+     else alarm_logger_listen_address }}

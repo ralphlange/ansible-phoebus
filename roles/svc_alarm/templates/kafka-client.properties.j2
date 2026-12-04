@@ -1,0 +1,7 @@
+# {{ ansible_managed }}
+#
+# Kafka client settings of the Phoebus alarm services
+
+{% for key, value in alarm_kafka_properties | dictsort %}
+{{ key }}={{ value }}
+{% endfor %}

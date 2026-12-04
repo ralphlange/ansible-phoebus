@@ -1,0 +1,36 @@
+---
+# Fail early, with a clear message, instead of half-way through or with a
+# service that does not start.
+
+# These values end up on service command lines and in topic names
+- name: Check the alarm configuration names and the Kafka server
+  ansible.builtin.assert:
+    that:
+      - alarm_config_name is match('^[A-Za-z0-9._-]+$')
+      - (alarm_logger_topics + alarm_config_logger_topics)
+        | reject('match', '^[A-Za-z0-9._-]+$') | list | length == 0
+      - alarm_kafka_server is match('^[A-Za-z0-9.:,\[\]_-]+$')
+    fail_msg: >-
+      Alarm configuration names may only contain letters, digits, '.', '_' and '-',
+      alarm_kafka_server must be a comma-separated list of host:port.
+    quiet: true
+
+- name: Check that at least one alarm component is enabled
+  ansible.builtin.assert:
+    that: >-
+      alarm_server_enabled | bool or alarm_logger_enabled | bool
+      or alarm_config_logger_enabled | bool
+    fail_msg: All alarm components are disabled - nothing to do.
+    quiet: true
+
+- name: Check for Java
+  ansible.builtin.stat:
+    path: "{{ alarm_java_home }}/bin/java"
+  register: alarm_java
+
+- name: Fail if Java is missing
+  ansible.builtin.fail:
+    msg: >-
+      No Java found at {{ alarm_java_home }}/bin/java. Install Java 21 or newer
+      (e.g. with the phoebus_dependencies role) and set alarm_java_home.
+  when: not alarm_java.stat.exists

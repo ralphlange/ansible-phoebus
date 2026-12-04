@@ -1,0 +1,39 @@
+---
+# Phoebus alarm services: alarm server, alarm logger, alarm config logger.
+# Each component is installed when its alarm_<component>_enabled is true.
+# A disabled component is left alone (not removed), so the role can be
+# applied several times with different components enabled.
+
+- name: Check the role variables
+  ansible.builtin.include_tasks: preflight.yml
+
+- name: Ensure the alarm installation directories exist
+  become: true
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - "{{ alarm_root }}"
+    - "{{ alarm_conf_dir }}"
+    - "{{ alarm_download_dir }}"
+
+- name: Install the alarm server
+  ansible.builtin.include_tasks: server.yml
+  when: alarm_server_enabled | bool
+
+- name: Install the alarm logger
+  ansible.builtin.include_tasks: logger.yml
+  when: alarm_logger_enabled | bool
+
+- name: Install the alarm config logger
+  ansible.builtin.include_tasks: config_logger.yml
+  when: alarm_config_logger_enabled | bool
+
+- name: Verify the alarm services
+  ansible.builtin.include_tasks: verify.yml
+  when:
+    - alarm_manage_services | bool
+    - alarm_verify_services | bool
