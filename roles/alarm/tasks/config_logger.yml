@@ -50,8 +50,12 @@
     alarm_kafka_properties_handler: Restart alarm config logger
 
 # The config logger has no -noshell option: its command shell exits the
-# service at the end of input. 'sleep infinity |' gives it an input that
-# never ends (instead of /dev/null).
+# service at the end of input. It gets an input that never ends (instead of
+# /dev/null) from 'sleep infinity', while java stays the main process, so
+# systemd notices when it dies.
+# JGit leaves a stale index.lock behind when the service is killed during a
+# commit, and then fails at every start: remove it first (only this service
+# uses the repository).
 - name: Create the alarm config logger systemd unit
   become: true
   ansible.builtin.template:
@@ -68,13 +72,21 @@
       group: "{{ alarm_config_logger_group }}"
       home: "{{ alarm_config_logger_home }}"
       after: "{{ [alarm_kafka_unit] | select | list }}"
+      exec_start_pre:
+        - >-
+          /usr/bin/find {{ alarm_config_logger_repo_dir }} -mindepth 3 -maxdepth 3
+          -path '*/.git/index.lock' -type f -delete
       exec_start: >-
-        /bin/sh -c 'sleep infinity | exec {{ alarm_java_home }}/bin/java
+        /bin/bash -c 'exec {{ alarm_java_home }}/bin/java
         {{ alarm_config_logger_java_opts }}
         -jar {{ alarm_root }}/alarm-config-logger/alarm-config-logger.jar
-        {{ alarm_config_logger_args }}'
+        {{ alarm_config_logger_args }} < <(exec sleep infinity)'
   notify: Restart alarm config logger
 
+# A changed unit or release restarts (or first starts) the service here,
+# so it is not started and then immediately restarted
+- name: Apply pending alarm config logger restarts
+  ansible.builtin.meta: flush_handlers
 
 - name: Enable and start the alarm config logger
   become: true

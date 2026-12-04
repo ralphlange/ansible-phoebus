@@ -63,6 +63,11 @@
   notify: Restart alarm logger
 
 
+# A changed unit or release restarts (or first starts) the service here,
+# so it is not started and then immediately restarted
+- name: Apply pending alarm logger restarts
+  ansible.builtin.meta: flush_handlers
+
 - name: Enable and start the alarm logger
   become: true
   ansible.builtin.systemd_service:

@@ -24,7 +24,7 @@ with one PV that never connects, so the alarm server raises a
 | Test | Checks |
 |---|---|
 | `test_service_is_running_and_enabled` | `alarm-server`, `alarm-logger` and `alarm-config-logger` are running and enabled |
-| `test_service_runs_as_its_own_unprivileged_user` | each service runs under its own non-root account with a nologin shell |
+| `test_service_runs_as_its_own_unprivileged_user` | each service's main process is `java`, running under its own non-root account with a nologin shell |
 | `test_service_is_sandboxed` | `ProtectSystem=strict`, `NoNewPrivileges`, `PrivateTmp` are in effect |
 | `test_release_files_are_read_only_for_the_services` | jars, release directory, preferences and units are owned by root and not group/world-writable |
 | `test_alarm_server_is_from_the_local_build` | after `side_effect.yml`, the installed alarm server is the locally built release |

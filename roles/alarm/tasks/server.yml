@@ -187,6 +187,11 @@
     alarm_wrapper_args: "{{ alarm_server_args }}"
   when: alarm_server_install_wrapper | bool
 
+# A changed unit or release restarts (or first starts) the service here,
+# so it is not started and then immediately restarted
+- name: Apply pending alarm server restarts
+  ansible.builtin.meta: flush_handlers
+
 - name: Enable and start the alarm server
   become: true
   ansible.builtin.systemd_service:

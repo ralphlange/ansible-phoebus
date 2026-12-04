@@ -90,7 +90,10 @@ def test_service_is_running_and_enabled(host, service):
 def test_service_runs_as_its_own_unprivileged_user(host, service, user):
     unit_user = host.run(f"systemctl show -p User --value {service}")
     assert unit_user.stdout.strip() == user
-    assert host.run(f"pgrep -u {user} -x java").succeeded, f"no java process of {user}"
+    # java is the main process, so systemd notices when it dies
+    pid = host.run(f"systemctl show -p MainPID --value {service}").stdout.strip()
+    main = host.run(f"ps -o user=,comm= -p {pid}").stdout.split()
+    assert main == [user, "java"], main
     assert host.user(user).uid != 0
     assert host.user(user).shell.endswith("nologin")
 

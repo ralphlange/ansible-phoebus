@@ -18,6 +18,9 @@ WorkingDirectory={{ alarm_unit.home }}
 Environment="HOME={{ alarm_unit.home }}"
 Environment="JAVA_HOME={{ alarm_java_home }}"
 
+{% for command in alarm_unit.exec_start_pre | default([]) %}
+ExecStartPre={{ command }}
+{% endfor %}
 ExecStart={{ alarm_unit.exec_start }}
 
 # A JVM terminated by SIGTERM exits with 143

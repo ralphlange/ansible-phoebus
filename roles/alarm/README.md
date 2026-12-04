@@ -147,7 +147,10 @@ Alarm server only, with Kafka elsewhere, as part of another playbook:
   apply the role once per configuration, with distinct service names,
   accounts and settings files.
 - The alarm config logger has no `-noshell` option and exits at the end of
-  its input, so the unit feeds it `sleep infinity |`.
+  its input, so the unit feeds it the output of `sleep infinity` as input.
+  When it is killed during a git commit, it leaves a stale `index.lock`
+  and fails at every later start, so the unit removes stale locks before
+  starting.
 
 ## Tests
 
