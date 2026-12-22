@@ -1,0 +1,18 @@
+---
+- name: Prepare
+  hosts: all
+  become: true
+  tasks:
+    # The service roles run under this account, but expect it to exist already
+    - name: Create the csstudio account
+      ansible.builtin.user:
+        name: csstudio
+        system: true
+        shell: /sbin/nologin
+        create_home: true
+        home: /var/lib/csstudio
+
+    # For procServ
+    - name: Add the EPEL repository
+      ansible.builtin.package:
+        name: epel-release

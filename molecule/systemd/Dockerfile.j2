@@ -25,6 +25,7 @@ RUN if command -v apt-get >/dev/null 2>&1; then \
            systemd dbus \
            python3 sudo ca-certificates \
            git tar gzip unzip iproute procps-ng which \
+      && if command -v dnf5 >/dev/null 2>&1; then dnf -y install python3-libdnf5 ; fi \
       && dnf clean all ; \
     fi
 

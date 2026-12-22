@@ -23,9 +23,22 @@ Roles with a `molecule/default` scenario are tested functionally with
 5. The testinfra tests in `molecule/default/tests/` check the result.
    Each role's `molecule/README.md` lists them.
 
-`.github/workflows/molecule.yml` runs every scenario on Rocky Linux 9 and
-Ubuntu 24.04. To add a role, give it a `molecule/default` scenario (copy an
+`.github/workflows/molecule.yml` runs every scenario on Rocky Linux 9,
+Fedora 44, Debian 13 and Ubuntu 26.04, the distributions supported by the
+EPICS Training-VM. To add a role, give it a `molecule/default` scenario (copy an
 existing one) and add it to the workflow's `role` matrix.
+
+Roles that can install from the distribution's packages have a second scenario,
+`package`, for that. Exclude it in the matrix for roles that don't.
+
+The scenario `molecule/services` in the collection root applies one of the
+service roles, selected with `SERVICE_ROLE`, together with the roles it depends
+on, and checks that the service comes up. It runs on Rocky Linux 9 only and
+without the idempotence check, as these roles restart their services every time:
+
+```bash
+SERVICE_ROLE=phoebus_services_kafka molecule test --scenario-name services
+```
 
 ### Running locally
 
@@ -39,7 +52,8 @@ pip install -r requirements-test.txt
 
 cd roles/<role>
 molecule test                                   # Rocky Linux 9 (default)
-MOLECULE_DISTRO=ubuntu:24.04 molecule test      # another distribution
+MOLECULE_DISTRO=ubuntu:26.04 molecule test      # another distribution
+molecule test --scenario-name package           # another scenario
 ```
 
 While working on a role, `molecule converge` and `molecule verify` keep the

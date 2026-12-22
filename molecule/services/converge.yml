@@ -1,0 +1,11 @@
+---
+- name: Converge
+  hosts: all
+  become: true
+  vars:
+    elasticsearch_heap_size: 512m
+    phoebus_services_kafka_cluster_id: wa2W389TTNWKmvRX0WMENA
+  tasks:
+    - name: "Apply {{ lookup('env', 'SERVICE_ROLE') }}"
+      ansible.builtin.include_role:
+        name: "{{ lookup('env', 'SERVICE_ROLE') }}"

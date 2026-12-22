@@ -1,0 +1,33 @@
+---
+# Service roles on the basic roles they depend on - see TESTING.md. The role is
+# selected with SERVICE_ROLE.
+driver:
+  name: docker
+platforms:
+  # Container with systemd as PID 1 (shared image definition in molecule/systemd)
+  - name: services
+    image: ${MOLECULE_DISTRO:-rockylinux/rockylinux:9}
+    # relative to the scenario directory
+    dockerfile: ../systemd/Dockerfile.j2
+    pre_build_image: false
+    command: /lib/systemd/systemd
+    privileged: true
+    cgroupns_mode: host
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:rw
+    tmpfs:
+      - /run
+      - /run/lock
+provisioner:
+  name: ansible
+  env:
+    # The roles of this collection, so scenarios can use them by short name
+    ANSIBLE_ROLES_PATH: ${MOLECULE_PROJECT_DIRECTORY}/roles
+role_name_check: 1
+prerun: false
+scenario:
+  name: services
+  test_sequence: [dependency, destroy, syntax, create, prepare, converge, verify, destroy]
+verifier:
+  name: testinfra
+  directory: tests/
