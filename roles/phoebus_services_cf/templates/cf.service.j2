@@ -16,8 +16,8 @@
 Description=ChannelFinder service
 Documentation=https://github.com/ChannelFinder/ChannelFinderService
 Wants=network-online.target
-After=phoebus_services_elasticsearch.service
-Requires=phoebus_services_elasticsearch.service
+After=elasticsearch.service
+Requires=elasticsearch.service
 
 StartLimitIntervalSec=500
 StartLimitBurst=5

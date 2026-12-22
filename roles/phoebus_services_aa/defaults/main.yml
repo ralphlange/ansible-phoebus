@@ -4,8 +4,7 @@
 
 epics_services_account: csstudio
 
-# JDK and Tomcat configuration (using system RPM installation)
-default_jdk_version: "17"
+# Tomcat configuration (using system RPM installation)
 aa_tomcat_home: "/usr/share/tomcat"
 aa_tomcat_native_lib: "/usr/lib64"  # libtcnative-1.so from tomcat-native RPM
 
@@ -71,8 +70,8 @@ aa_trusted_proxies:
 aa_epics_ca_addr_list: "10.69.59.255"
 
 # Archiver Java Options
-# java_home_rpm is set by dependencies.yml task
-aa_java_home: "{{ java_home_rpm | default('/usr/lib/jvm/java-' ~ default_jdk_version ~ '-openjdk') }}"
+# (the JDK is installed by the java role, see meta/main.yml)
+aa_java_home: /opt/epics-tools/lib/jvm/jdk-17
 aa_java_opts_engine: "-XX:+UseG1GC -Xmx10G -Xms4G -ea"
 aa_java_opts_retrieval: "-XX:+UseG1GC -Xmx10G -Xms4G -ea"
 aa_java_opts_etl: "-XX:+UseG1GC -Xmx5G -Xms1G -ea"

@@ -16,8 +16,8 @@
 Description=phoebus olog service
 Documentation=https://olog.readthedocs.io/en/latest/
 Wants=network-online.target
-After=phoebus_services_elasticsearch.service phoebus_services_mongodb.service
-Requires=phoebus_services_elasticsearch.service phoebus_services_mongodb.service
+After=elasticsearch.service phoebus_services_mongodb.service
+Requires=elasticsearch.service phoebus_services_mongodb.service
 
 StartLimitIntervalSec=500
 StartLimitBurst=5

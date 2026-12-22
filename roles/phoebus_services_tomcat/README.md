@@ -21,4 +21,4 @@ Defaults
 Dependencies
 ------------
 
-- `phoebus_dependencies`
+- `java`

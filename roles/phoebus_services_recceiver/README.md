@@ -12,7 +12,7 @@ Install and run the ChannelFinder Recceiver service from https://github.com/Chan
 ## Defaults
 
 - Java: `/opt/epics-tools/lib/jvm/jdk-21`
-- Maven: `/opt/epics-tools/lib/apache-maven-3.9.9`
+- Maven: `/opt/epics-tools/lib/maven`
 - TCP bind: `0.0.0.0`
 - TCP port: `5064`
 - UDP broadcast port: `5049`
@@ -20,4 +20,5 @@ Install and run the ChannelFinder Recceiver service from https://github.com/Chan
 
 ## Dependencies
 
-- `phoebus_dependencies`
+- `java`
+- `maven`

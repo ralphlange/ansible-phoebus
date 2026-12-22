@@ -28,7 +28,7 @@ Defaults
 Dependencies
 ------------
 
-- phoebus_dependencies
+- java
 - phoebus_tools
-- phoebus_services_elasticsearch
+- service_elasticsearch
 - phoebus_services_kafka

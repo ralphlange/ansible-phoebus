@@ -2,7 +2,7 @@
 phoebus_services_phoebus_web_runtime_account: csstudio
 
 phoebus_services_phoebus_web_runtime_java_home: /opt/epics-tools/lib/jvm/jdk-21
-phoebus_services_phoebus_web_runtime_mvn_home: /opt/epics-tools/lib/apache-maven-3.9.9
+phoebus_services_phoebus_web_runtime_mvn_home: /opt/epics-tools/lib/maven
 
 phoebus_services_phoebus_web_runtime_epics_ca_addr_list: localhost
 phoebus_services_phoebus_web_runtime_epics_ca_max_array_bytes: 1000000

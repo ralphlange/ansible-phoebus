@@ -9,7 +9,7 @@ phoebus_services_recceiver_jar_name: recceiver.jar
 phoebus_services_recceiver_jar: "{{ phoebus_services_recceiver_root }}/{{ phoebus_services_recceiver_jar_name }}"
 
 phoebus_services_recceiver_java_home: /opt/epics-tools/lib/jvm/jdk-21
-phoebus_services_recceiver_mvn_home: /opt/epics-tools/lib/apache-maven-3.9.9
+phoebus_services_recceiver_mvn_home: /opt/epics-tools/lib/maven
 
 phoebus_services_recceiver_bind_address: 0.0.0.0
 phoebus_services_recceiver_tcp_port: 5064

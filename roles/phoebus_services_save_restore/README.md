@@ -23,6 +23,6 @@ Defaults
 Dependencies
 ------------
 
-- `phoebus_dependencies` role should be applied first.
+- `java`
 - `phoebus_tools` role should be applied first so build artifacts are available.
-- `phoebus_services_elasticsearch` should be running before this role starts.
+- `service_elasticsearch` should be running before this role starts.

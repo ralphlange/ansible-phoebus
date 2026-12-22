@@ -25,4 +25,4 @@ Defaults
 Dependencies
 ------------
 
-- `phoebus_dependencies` role should be applied first.
+None.

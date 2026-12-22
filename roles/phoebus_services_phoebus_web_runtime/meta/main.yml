@@ -1,5 +1,8 @@
 ---
 allow_duplicates: true
 dependencies:
-  - role: phoebus_dependencies
+  - role: java
+    vars:
+      java_versions: ["21"]
+  - role: maven
   - role: phoebus_services_tomcat

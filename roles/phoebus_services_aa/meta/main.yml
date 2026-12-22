@@ -1,0 +1,8 @@
+---
+dependencies:
+  # The distribution's JDK, matching its Tomcat packages
+  - role: java
+    vars:
+      java_install_method: package
+      java_versions: ["17"]
+      java_ca_certificates: []

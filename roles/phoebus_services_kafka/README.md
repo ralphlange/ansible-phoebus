@@ -86,4 +86,4 @@ See `playbooks/kafka_cluster.yml` for the matching playbook.
 Dependencies
 ------------
 
-- phoebus_dependencies role should be applied first.
+- java

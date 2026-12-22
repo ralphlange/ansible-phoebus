@@ -14,8 +14,9 @@ Ansible collection published as `org.phoebus`.
 
 ## Current roles
 
-- `phoebus_dependencies`: installs shared JDK and Maven dependencies under `/opt/epics-tools/lib`
-- `phoebus_services_elasticsearch`: installs and configures Elasticsearch under `/opt/epics-tools/services/elasticsearch`
+- `java`: installs JDKs (Eclipse Temurin or the distribution's packages) as `/opt/epics-tools/lib/jvm/jdk-<version>`
+- `maven`: installs Maven (Apache release or the distribution's package) as `/opt/epics-tools/lib/maven`
+- `service_elasticsearch`: installs, configures and runs Elasticsearch 8 (release archive or Elastic's packages)
 - `phoebus_services_mongodb`: installs and configures MongoDB under `/opt/epics-tools/services/mongodb`
 - `phoebus_services_kafka`: installs and configures Kafka (KRaft mode, no Zookeeper) under `/opt/epics-tools/services/kafka`
 - `phoebus_services_cf`: installs and configures the ChannelFinder service under `/opt/epics-tools/services/cf`

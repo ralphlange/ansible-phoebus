@@ -12,7 +12,7 @@ phoebus_services_cf_repo_url: https://github.com/ChannelFinder/ChannelFinderServ
 phoebus_services_cf_repo_dest: "{{ phoebus_services_cf_root }}/ChannelFinderService"
 
 phoebus_services_cf_java_home: /opt/epics-tools/lib/jvm/jdk-21
-phoebus_services_cf_mvn_home: /opt/epics-tools/lib/apache-maven-3.9.9
+phoebus_services_cf_mvn_home: /opt/epics-tools/lib/maven
 
 phoebus_services_cf_es_host: localhost
 phoebus_services_cf_es_port: 9200

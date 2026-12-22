@@ -12,5 +12,5 @@
   hosts: all
   become: true
   roles:
-    - role: phoebus_dependencies
+    # Installs Java and Maven, too
     - role: phoebus_tools

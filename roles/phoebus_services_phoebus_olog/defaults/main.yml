@@ -8,7 +8,7 @@ phoebus_services_phoebus_olog_jar_name: service-olog-6.0.3.jar
 phoebus_services_phoebus_olog_jar: "{{ phoebus_services_phoebus_olog_root }}/{{ phoebus_services_phoebus_olog_jar_name }}"
 
 phoebus_services_phoebus_olog_java_home: /opt/epics-tools/lib/jvm/jdk-25
-phoebus_services_phoebus_olog_mvn_home: /opt/epics-tools/lib/apache-maven-3.9.9
+phoebus_services_phoebus_olog_mvn_home: /opt/epics-tools/lib/maven
 
 phoebus_services_phoebus_olog_repo_url: https://github.com/Olog/phoebus-olog.git
 phoebus_services_phoebus_olog_repo_dest: "{{ phoebus_services_phoebus_olog_root }}/phoebus-olog"
