@@ -1,0 +1,10 @@
+---
+# Architecture names used in the Temurin archives
+java_archive_architectures:
+  x86_64: x64
+  aarch64: aarch64
+
+# JDK directories of the distributions' packages, %s is the major version
+java_package_home: >-
+  {{ '/usr/lib/jvm/java-%s-openjdk-' ~ {'x86_64': 'amd64', 'aarch64': 'arm64'}[ansible_facts['architecture']]
+     if ansible_facts['os_family'] == 'Debian' else '/usr/lib/jvm/java-%s-openjdk' }}

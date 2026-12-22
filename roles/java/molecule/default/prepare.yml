@@ -1,0 +1,26 @@
+---
+- name: Prepare
+  hosts: all
+  become: true
+  tasks:
+    - name: Install openssl
+      ansible.builtin.package:
+        name: openssl
+        update_cache: true
+
+    # A CA certificate to add to the JDK trust stores
+    - name: Create a CA certificate
+      ansible.builtin.command:
+        cmd: >-
+          openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj "/CN=Molecule Test CA"
+          -keyout /root/molecule-ca.key -out /root/molecule-ca.pem
+        creates: /root/molecule-ca.pem
+
+    # Converge then updates this JDK
+    - name: Install an older JDK release
+      ansible.builtin.include_role:
+        name: java
+      vars:
+        java_releases:
+          "25": "25.0.3+9"
+      when: java_install_method == 'archive'

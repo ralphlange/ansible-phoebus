@@ -1,0 +1,77 @@
+---
+# Unpack one Temurin JDK (java_version) into a directory of its own and point
+# the jdk-<major version> link to it. A new release is installed next to the
+# old one, so running services are not disturbed.
+
+# Written last, so an interrupted installation is repeated
+- name: "Look for Temurin {{ java_release }}"
+  ansible.builtin.stat:
+    path: "{{ java_release_dir }}/.installed"
+  register: java_installed
+
+- name: "Install Temurin {{ java_release }}"
+  when: not java_installed.stat.exists
+  become: true
+  vars:
+    java_archive: "OpenJDK{{ java_version }}U-jdk_{{ java_archive_architectures[ansible_facts['architecture']]
+      }}_linux_hotspot_{{ java_release | replace('+', '_') }}.tar.gz"
+    java_archive_url: "{{ java_archive_base_url }}/temurin{{ java_version }}-binaries/releases/download/jdk-{{
+      java_release | urlencode }}/{{ java_archive }}"
+  block:
+    - name: Remove an incomplete installation
+      ansible.builtin.file:
+        path: "{{ java_release_dir }}"
+        state: absent
+
+    - name: Create the JDK directory
+      ansible.builtin.file:
+        path: "{{ java_release_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Download the JDK
+      ansible.builtin.get_url:
+        url: "{{ java_archive_url }}"
+        dest: "{{ java_jvm_dir }}/{{ java_archive }}"
+        checksum: "{{ java_archive_checksums[java_version] | default('sha256:' ~ java_archive_url ~ '.sha256.txt') }}"
+        owner: root
+        group: root
+        mode: "0644"
+      register: java_download
+      retries: 3
+      delay: 10
+      until: java_download is succeeded
+
+    - name: Unpack the JDK
+      ansible.builtin.unarchive:
+        src: "{{ java_jvm_dir }}/{{ java_archive }}"
+        dest: "{{ java_release_dir }}"
+        remote_src: true
+        owner: root
+        group: root
+        extra_opts:
+          - --strip-components=1
+
+    - name: Remove the downloaded archive
+      ansible.builtin.file:
+        path: "{{ java_jvm_dir }}/{{ java_archive }}"
+        state: absent
+
+    - name: Mark the installation as complete
+      ansible.builtin.copy:
+        content: "{{ java_release }}\n"
+        dest: "{{ java_release_dir }}/.installed"
+        owner: root
+        group: root
+        mode: "0644"
+
+- name: "Select Temurin {{ java_release }}"
+  become: true
+  ansible.builtin.file:
+    src: "{{ java_release_dir }}"
+    dest: "{{ java_jvm_dir }}/jdk-{{ java_version }}"
+    state: link
+    owner: root
+    group: root

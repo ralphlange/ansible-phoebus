@@ -1,0 +1,48 @@
+---
+# Entry point: only configure the installed JDKs
+
+- name: Check the role variables
+  ansible.builtin.import_tasks: preflight.yml
+
+- name: Check the Java configuration
+  ansible.builtin.assert:
+    that:
+      - java_ca_certificates | length == 0 or java_install_method == 'archive'
+    fail_msg: >-
+      java_ca_certificates only works with java_install_method 'archive': the distributions' JDKs
+      use the system's trust store, so add the certificates there.
+    quiet: true
+
+# Roles that depend on this one may ask for other versions. Those applications
+# of the role leave the login shells alone.
+- name: Set JAVA_HOME and PATH in login shells
+  become: true
+  ansible.builtin.template:
+    src: profile.sh.j2
+    dest: /etc/profile.d/phoebus-java.sh
+    owner: root
+    group: root
+    mode: "0644"
+  when: java_profile_version | string in java_versions | map('string')
+
+- name: Leave JAVA_HOME and PATH in login shells alone
+  become: true
+  ansible.builtin.file:
+    path: /etc/profile.d/phoebus-java.sh
+    state: absent
+  when: java_profile_version | string | length == 0
+
+- name: Add CA certificates to the JDK trust stores
+  become: true
+  community.general.java_cert:
+    cert_alias: "{{ item.1.alias }}"
+    cert_path: "{{ item.1.path }}"
+    trust_cacert: true
+    executable: "{{ java_jvm_dir }}/jdk-{{ item.0 }}/bin/keytool"
+    keystore_path: "{{ java_jvm_dir }}/jdk-{{ item.0 }}/lib/security/cacerts"
+    # The well-known default password of the JDK's trust store
+    keystore_pass: changeit
+    state: present
+  loop: "{{ java_versions | product(java_ca_certificates) | list }}"
+  loop_control:
+    label: "jdk-{{ item.0 }}: {{ item.1.alias }}"

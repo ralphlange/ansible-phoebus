@@ -1,0 +1,44 @@
+---
+# Defaults for the java role. See README.md and meta/argument_specs.yml.
+
+# --- Installation -----------------------------------------------------------
+
+# archive: download Eclipse Temurin and unpack it below java_jvm_dir
+# package: install the distribution's OpenJDK with the system package manager
+java_install_method: archive
+
+# Major versions to install. 25 is the only one that all supported
+# distributions have as a package (see README.md).
+java_versions:
+  - "25"
+
+# Each JDK is available as <java_jvm_dir>/jdk-<major version>, whichever way
+# it was installed
+java_jvm_dir: /opt/epics-tools/lib/jvm
+
+# archive: Temurin release to install for each major version
+# (https://adoptium.net/temurin/releases/)
+java_releases:
+  "21": "21.0.13.1+2"
+  "25": "25.0.5.1+2"
+# archive: download location, e.g. to use a local mirror
+java_archive_base_url: https://github.com/adoptium
+# archive: checksums ("sha256:<hex digest>") by major version. By default, the
+# download is verified against the checksum file published next to it.
+java_archive_checksums: {}
+
+# package: name of the package, %s is the major version
+java_package_name: >-
+  {{ 'openjdk-%s-jdk' if ansible_facts['os_family'] | default('') == 'Debian' else 'java-%s-openjdk-devel' }}
+
+# --- Configuration ----------------------------------------------------------
+
+# Major version to set JAVA_HOME and PATH to in login shells
+# (/etc/profile.d/phoebus-java.sh). Empty: leave login shells alone.
+java_profile_version: ""
+
+# archive: CA certificates to add to the trust stores of the JDKs, as a list of
+#   alias: name in the trust store
+#   path: certificate file on the target host
+# (the distributions' JDKs use the system's trust store instead)
+java_ca_certificates: []

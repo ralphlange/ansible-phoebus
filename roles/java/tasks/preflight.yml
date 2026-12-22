@@ -1,0 +1,34 @@
+---
+- name: Gather the facts needed by the java role
+  ansible.builtin.setup:
+    gather_subset: [min]
+  when: ansible_facts['os_family'] is not defined or ansible_facts['architecture'] is not defined
+
+- name: Check the java role variables
+  ansible.builtin.assert:
+    that:
+      - java_install_method in ['archive', 'package']
+      - java_versions | length > 0
+      - java_versions | map('string') | reject('match', '^[0-9]+$') | list | length == 0
+      - ansible_facts['architecture'] in java_archive_architectures
+    fail_msg: >-
+      java_install_method must be 'archive' or 'package', java_versions a list of
+      major versions; supported architectures are
+      {{ java_archive_architectures.keys() | join(', ') }}.
+    quiet: true
+
+- name: Check that a release is known for every Java version
+  ansible.builtin.assert:
+    that: java_versions | map('string') | difference(java_releases.keys() | map('string')) | length == 0
+    fail_msg: "java_releases must have an entry for each of {{ java_versions | join(', ') }}."
+    quiet: true
+  when: java_install_method == 'archive'
+
+- name: Check that the package method is supported
+  ansible.builtin.assert:
+    that: ansible_facts['os_family'] in ['Debian', 'RedHat']
+    fail_msg: >-
+      java_install_method 'package' supports the Debian and RedHat families,
+      not {{ ansible_facts['os_family'] }}.
+    quiet: true
+  when: java_install_method == 'package'

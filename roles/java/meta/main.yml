@@ -1,0 +1,27 @@
+---
+galaxy_info:
+  role_name: java
+  namespace: org
+  author: Phoebus Team
+  description: Java (JDK) for the Phoebus services and tools
+  license: EPL-1.0
+  min_ansible_version: "2.15"
+  platforms:
+    - name: EL
+      versions:
+        - "9"
+    - name: Fedora
+      versions:
+        - all  # tested on 44, which the metadata schema does not know
+    - name: Debian
+      versions:
+        - trixie
+    - name: Ubuntu
+      versions:
+        - all  # tested on resolute, which the metadata schema does not know
+  galaxy_tags:
+    - phoebus
+    - epics
+    - java
+
+dependencies: []

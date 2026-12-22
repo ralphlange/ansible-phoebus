@@ -1,0 +1,35 @@
+---
+- name: Install the JDK packages (apt)
+  become: true
+  ansible.builtin.apt:
+    name: "{{ java_package_name | replace('%s', item | string) }}"
+    state: present
+    update_cache: true
+  register: java_apt
+  retries: 3
+  delay: 10
+  until: java_apt is succeeded
+  loop: "{{ java_versions }}"
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: Install the JDK packages (dnf)
+  become: true
+  ansible.builtin.package:
+    name: "{{ java_package_name | replace('%s', item | string) }}"
+    state: present
+  register: java_dnf
+  retries: 3
+  delay: 10
+  until: java_dnf is succeeded
+  loop: "{{ java_versions }}"
+  when: ansible_facts['os_family'] == 'RedHat'
+
+- name: Select the packaged JDKs as jdk-<version>
+  become: true
+  ansible.builtin.file:
+    src: "{{ java_package_home | replace('%s', item | string) }}"
+    dest: "{{ java_jvm_dir }}/jdk-{{ item }}"
+    state: link
+    owner: root
+    group: root
+  loop: "{{ java_versions }}"

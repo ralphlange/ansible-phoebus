@@ -1,0 +1,19 @@
+---
+- name: Converge
+  hosts: all
+  become: true
+  vars:
+    java_profile_version: "25"
+  roles:
+    - role: java
+      vars:
+        # Fedora has no JDK 21 package; the package method cannot add certificates
+        java_versions: "{{ ['25'] if java_install_method == 'package' else ['21', '25'] }}"
+        java_ca_certificates: >-
+          {{ [] if java_install_method == 'package'
+             else [{'alias': 'molecule-test-ca', 'path': '/root/molecule-ca.pem'}] }}
+    # As a role that depends on another version would do
+    - role: java
+      vars:
+        java_versions: ["21"]
+      when: java_install_method == 'archive'

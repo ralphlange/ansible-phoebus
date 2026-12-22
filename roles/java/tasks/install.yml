@@ -1,0 +1,36 @@
+---
+# Entry point: only install the JDKs
+
+- name: Check the role variables
+  ansible.builtin.import_tasks: preflight.yml
+
+- name: Ensure the JVM directory exists
+  become: true
+  ansible.builtin.file:
+    path: "{{ java_jvm_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install JDK archives
+  ansible.builtin.include_tasks: install_archive.yml
+  vars:
+    java_release: "{{ java_releases[java_version] }}"
+    java_release_dir: "{{ java_jvm_dir }}/temurin-{{ java_release }}"
+  loop: "{{ java_versions | map('string') | list }}"
+  loop_control:
+    loop_var: java_version
+  when: java_install_method == 'archive'
+
+- name: Install JDK packages
+  ansible.builtin.import_tasks: install_package.yml
+  when: java_install_method == 'package'
+
+- name: Check that the JDKs run
+  ansible.builtin.command:
+    cmd: "{{ java_jvm_dir }}/jdk-{{ item }}/bin/javac -version"
+  loop: "{{ java_versions }}"
+  register: java_check
+  changed_when: false
+  failed_when: java_check.rc != 0 or java_check.stdout is not search('javac ' ~ item ~ '([^0-9]|$)')
