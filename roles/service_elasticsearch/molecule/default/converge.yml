@@ -1,0 +1,14 @@
+---
+- name: Converge
+  hosts: all
+  become: true
+  roles:
+    - role: service_elasticsearch
+      vars:
+        elasticsearch_package_version: "8.19.27"
+        elasticsearch_heap_size: 512m
+        elasticsearch_extra_settings:
+          action.destructive_requires_name: false
+        # One scenario runs on the bundled JDK, the other on the java role's
+        elasticsearch_java_home: >-
+          {{ '/opt/epics-tools/lib/jvm/jdk-25' if elasticsearch_install_method == 'package' else '' }}

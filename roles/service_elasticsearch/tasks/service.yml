@@ -1,0 +1,33 @@
+---
+# Entry point: start the installed and configured Elasticsearch
+
+# A change (re)starts the service here, so it is not started and then
+# immediately restarted
+- name: Apply pending Elasticsearch restarts
+  ansible.builtin.meta: flush_handlers
+
+- name: Enable and start Elasticsearch
+  become: true
+  ansible.builtin.systemd_service:
+    name: "{{ elasticsearch_service }}"
+    state: started
+    enabled: true
+    daemon_reload: true
+
+# A single node has to be usable; a node of a cluster has to answer, as the
+# cluster may still be waiting for other nodes. With security enabled, an
+# "unauthorized" reply shows that it is up.
+- name: Wait for Elasticsearch
+  ansible.builtin.uri:
+    url: "{{ 'https' if elasticsearch_http_ssl_enabled | bool else 'http' }}://{{
+      ('[' ~ elasticsearch_check_address ~ ']') if ':' in elasticsearch_check_address
+      else elasticsearch_check_address }}:{{ elasticsearch_http_port }}/{{
+      '_cluster/health?wait_for_status=yellow&timeout=5s' if elasticsearch_discovery_type == 'single-node' else '' }}"
+    status_code: "{{ [200, 401] if elasticsearch_security_enabled | bool else [200] }}"
+    # Only checks that the service is up, no credentials are sent
+    validate_certs: false
+  register: elasticsearch_reply
+  until: elasticsearch_reply is succeeded
+  retries: 36
+  delay: 5
+  when: elasticsearch_verify_service | bool

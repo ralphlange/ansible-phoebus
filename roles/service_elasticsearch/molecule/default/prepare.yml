@@ -1,0 +1,23 @@
+---
+# An older Elasticsearch with some data, for converge.yml to update
+- name: Prepare
+  hosts: all
+  become: true
+  vars:
+    elasticsearch_version: "8.19.26"
+    elasticsearch_package_version: "8.19.26"
+    elasticsearch_heap_size: 512m
+  roles:
+    # converge.yml runs the packaged Elasticsearch on this JDK
+    - role: java
+      when: elasticsearch_install_method == 'package'
+    - role: service_elasticsearch
+  tasks:
+    - name: Store a document
+      ansible.builtin.uri:
+        url: http://127.0.0.1:9200/molecule-before-update/_doc/1?refresh=true
+        method: PUT
+        body_format: json
+        body:
+          pv: "molecule:before"
+        status_code: [200, 201]

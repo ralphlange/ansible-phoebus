@@ -1,0 +1,19 @@
+---
+- name: Gather the facts needed by the service_elasticsearch role
+  ansible.builtin.setup:
+    gather_subset: [min]
+  when: ansible_facts['os_family'] is not defined or ansible_facts['architecture'] is not defined
+
+- name: Check the service_elasticsearch role variables
+  ansible.builtin.assert:
+    that:
+      - elasticsearch_install_method in ['archive', 'package']
+      - ansible_facts['architecture'] in ['x86_64', 'aarch64']
+      - elasticsearch_install_method == 'archive' or ansible_facts['os_family'] in ['Debian', 'RedHat']
+      - elasticsearch_discovery_type != 'single-node'
+        or elasticsearch_seed_hosts + elasticsearch_initial_master_nodes == []
+    fail_msg: >-
+      elasticsearch_install_method must be 'archive' or 'package' (Debian and RedHat
+      families only), on x86_64 or aarch64. Seed hosts and initial master nodes
+      need elasticsearch_discovery_type: "".
+    quiet: true

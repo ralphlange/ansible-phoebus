@@ -1,0 +1,48 @@
+# {{ ansible_managed }}
+
+[Unit]
+Description=Elasticsearch
+Documentation=https://www.elastic.co
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=exec
+User={{ elasticsearch_account }}
+Group={{ elasticsearch_account }}
+WorkingDirectory={{ elasticsearch_home }}
+Environment="ES_HOME={{ elasticsearch_home }}"
+Environment="ES_PATH_CONF={{ elasticsearch_conf_dir }}"
+ExecStart={{ elasticsearch_home }}/bin/elasticsearch
+
+# A JVM terminated by SIGTERM exits with 143
+SuccessExitStatus=143
+KillMode=mixed
+# Let Elasticsearch finish writing, however long it takes
+TimeoutStopSec=0
+Restart=on-failure
+RestartSec=10s
+
+# Limits needed by Elasticsearch
+LimitNOFILE=65535
+LimitNPROC=4096
+LimitAS=infinity
+LimitFSIZE=infinity
+
+# Sandboxing: read-only system, private /tmp, no privilege escalation;
+# the service can only write to its data and log directories
+UMask=0027
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths={{ elasticsearch_data_dir }}
+ReadWritePaths={{ elasticsearch_logs_dir }}
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+
+[Install]
+WantedBy=multi-user.target

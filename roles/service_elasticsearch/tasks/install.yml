@@ -1,0 +1,31 @@
+---
+# Entry point: only install Elasticsearch
+
+- name: Check the role variables
+  ansible.builtin.import_tasks: preflight.yml
+
+# Each method has its own unit file and directories. Changing the method on a
+# host would start an empty Elasticsearch next to the existing data.
+- name: Look for an installation by the other method
+  ansible.builtin.stat:
+    path: >-
+      {{ elasticsearch_unit_file if elasticsearch_install_method == 'package'
+         else '/usr/lib/systemd/system/' ~ elasticsearch_service ~ '.service' }}
+  register: elasticsearch_other_unit
+
+- name: Refuse to change the installation method
+  ansible.builtin.assert:
+    that: not elasticsearch_other_unit.stat.exists
+    fail_msg: >-
+      Elasticsearch is already installed, but not by the '{{ elasticsearch_install_method }}'
+      method: {{ elasticsearch_other_unit.stat.path | default('') }} exists.
+      Migrate the data and remove the old installation first.
+    quiet: true
+
+- name: Install the Elasticsearch archive
+  ansible.builtin.import_tasks: install_archive.yml
+  when: elasticsearch_install_method == 'archive'
+
+- name: Install the Elasticsearch package
+  ansible.builtin.import_tasks: install_package.yml
+  when: elasticsearch_install_method == 'package'

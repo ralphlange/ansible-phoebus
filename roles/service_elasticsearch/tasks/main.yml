@@ -1,0 +1,10 @@
+---
+- name: Install Elasticsearch
+  ansible.builtin.import_tasks: install.yml
+
+- name: Configure Elasticsearch
+  ansible.builtin.import_tasks: configure.yml
+
+- name: Run Elasticsearch
+  ansible.builtin.include_tasks: service.yml
+  when: elasticsearch_manage_service | bool

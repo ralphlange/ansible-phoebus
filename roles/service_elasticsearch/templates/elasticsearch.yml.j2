@@ -1,0 +1,4 @@
+# {{ ansible_managed }}
+{% for name, value in elasticsearch_settings | dictsort %}
+{{ name }}: {{ value | to_json }}
+{% endfor %}

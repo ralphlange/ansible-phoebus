@@ -1,0 +1,125 @@
+---
+argument_specs:
+  main:
+    short_description: Install, configure and run Elasticsearch
+    options:
+      elasticsearch_install_method:
+        type: str
+        choices: [archive, package]
+        default: archive
+        description: "C(archive) unpacks the release below I(elasticsearch_root), C(package) installs the package from Elastic's repository."
+      elasticsearch_version:
+        type: str
+        default: "8.19.27"
+        description: "Release to install (archive method)."
+      elasticsearch_root:
+        type: path
+        default: /opt/epics-tools/services/elasticsearch
+        description: "Installation root (archive method)."
+      elasticsearch_archive_base_url:
+        type: str
+        default: https://artifacts.elastic.co/downloads/elasticsearch
+        description: "Download location of the releases."
+      elasticsearch_archive_checksum:
+        type: str
+        default: ""
+        description: "Checksum (sha512:<hex digest>); default is the published checksum file."
+      elasticsearch_package_version:
+        type: str
+        default: ""
+        description: "Exact version (package method); empty for the newest at installation."
+      elasticsearch_package_manage_repo:
+        type: bool
+        default: true
+        description: "Set up Elastic's package repository."
+      elasticsearch_package_repo_url:
+        type: str
+        default: https://artifacts.elastic.co/packages/8.x
+        description: "Package repository."
+      elasticsearch_package_repo_key_url:
+        type: str
+        default: https://artifacts.elastic.co/GPG-KEY-elasticsearch
+        description: "Signing key of the package repository."
+      elasticsearch_data_dir:
+        type: path
+        description: "Data directory. The default depends on the installation method."
+      elasticsearch_logs_dir:
+        type: path
+        description: "Log directory. The default depends on the installation method."
+      elasticsearch_cluster_name:
+        type: str
+        default: phoebus-elasticsearch
+        description: "Name of the cluster."
+      elasticsearch_node_name:
+        type: str
+        description: "Name of the node, by default the inventory host name."
+      elasticsearch_node_roles:
+        type: list
+        elements: str
+        default: [master, data, ingest]
+        description: "Roles of the node."
+      elasticsearch_network_host:
+        type: str
+        default: "127.0.0.1"
+        description: "Address to listen on."
+      elasticsearch_http_port:
+        type: int
+        default: 9200
+        description: "Port of the REST API."
+      elasticsearch_transport_port:
+        type: int
+        default: 9300
+        description: "Port for the communication between nodes."
+      elasticsearch_discovery_type:
+        type: str
+        default: single-node
+        description: "C(single-node), or empty for a cluster."
+      elasticsearch_seed_hosts:
+        type: list
+        elements: str
+        default: []
+        description: "Hosts to discover the cluster with."
+      elasticsearch_initial_master_nodes:
+        type: list
+        elements: str
+        default: []
+        description: "Node names, only for the first start of a cluster."
+      elasticsearch_security_enabled:
+        type: bool
+        default: false
+        description: "Enable authentication."
+      elasticsearch_http_ssl_enabled:
+        type: bool
+        default: false
+        description: "Use TLS for the REST API."
+      elasticsearch_transport_ssl_enabled:
+        type: bool
+        default: false
+        description: "Use TLS between nodes."
+      elasticsearch_extra_settings:
+        type: dict
+        default: {}
+        description: "Further settings for elasticsearch.yml, overriding the ones above."
+      elasticsearch_heap_size:
+        type: str
+        default: "1g"
+        description: "JVM heap size; empty to let Elasticsearch decide."
+      elasticsearch_java_home:
+        type: str
+        default: ""
+        description: "Java to run on; empty for the JDK that comes with Elasticsearch."
+      elasticsearch_manage_sysctl:
+        type: bool
+        default: true
+        description: "Raise vm.max_map_count if necessary."
+      elasticsearch_manage_service:
+        type: bool
+        default: true
+        description: "Enable, start and restart the service."
+      elasticsearch_verify_service:
+        type: bool
+        default: true
+        description: "Check that Elasticsearch came up."
+      elasticsearch_check_address:
+        type: str
+        description: "Address for that check, by default derived from I(elasticsearch_network_host)."

@@ -1,0 +1,88 @@
+---
+- name: Install the Elasticsearch package (apt)
+  when: ansible_facts['os_family'] == 'Debian'
+  become: true
+  block:
+    - name: Ensure the directory for repository keys exists
+      ansible.builtin.file:
+        path: /etc/apt/keyrings
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+      when: elasticsearch_package_manage_repo | bool
+
+    - name: Install the key of Elastic's repository
+      ansible.builtin.get_url:
+        url: "{{ elasticsearch_package_repo_key_url }}"
+        dest: /etc/apt/keyrings/elasticsearch.asc
+        owner: root
+        group: root
+        mode: "0644"
+      register: elasticsearch_apt_key
+      retries: 3
+      delay: 10
+      until: elasticsearch_apt_key is succeeded
+      when: elasticsearch_package_manage_repo | bool
+
+    - name: Set up Elastic's repository
+      ansible.builtin.copy:
+        content: |
+          # Ansible managed
+          Types: deb
+          URIs: {{ elasticsearch_package_repo_url }}/apt
+          Suites: stable
+          Components: main
+          Signed-By: /etc/apt/keyrings/elasticsearch.asc
+        dest: /etc/apt/sources.list.d/elasticsearch.sources
+        owner: root
+        group: root
+        mode: "0644"
+      when: elasticsearch_package_manage_repo | bool
+
+    - name: Install the package
+      ansible.builtin.apt:
+        name: "elasticsearch{{ '=' ~ elasticsearch_package_version if elasticsearch_package_version else '' }}"
+        state: present
+        update_cache: true
+      register: elasticsearch_apt
+      retries: 3
+      delay: 10
+      until: elasticsearch_apt is succeeded
+      notify: Restart Elasticsearch
+
+- name: Install the Elasticsearch package (dnf)
+  when: ansible_facts['os_family'] == 'RedHat'
+  become: true
+  block:
+    - name: Install the key of Elastic's repository
+      ansible.builtin.rpm_key:
+        key: "{{ elasticsearch_package_repo_key_url }}"
+        state: present
+      register: elasticsearch_rpm_key
+      retries: 3
+      delay: 10
+      until: elasticsearch_rpm_key is succeeded
+      when: elasticsearch_package_manage_repo | bool
+
+    - name: Set up Elastic's repository
+      ansible.builtin.yum_repository:
+        name: elasticsearch
+        description: Elasticsearch
+        baseurl: "{{ elasticsearch_package_repo_url }}/yum"
+        gpgcheck: true
+        gpgkey: "{{ elasticsearch_package_repo_key_url }}"
+        owner: root
+        group: root
+        mode: "0644"
+      when: elasticsearch_package_manage_repo | bool
+
+    - name: Install the package
+      ansible.builtin.package:
+        name: "elasticsearch{{ '-' ~ elasticsearch_package_version if elasticsearch_package_version else '' }}"
+        state: present
+      register: elasticsearch_dnf
+      retries: 3
+      delay: 10
+      until: elasticsearch_dnf is succeeded
+      notify: Restart Elasticsearch

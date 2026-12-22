@@ -1,0 +1,42 @@
+---
+# Functional tests for the service_elasticsearch role - see TESTING.md in the collection
+# root. The platform image is selected with MOLECULE_DISTRO.
+driver:
+  name: docker
+platforms:
+  # Container with systemd as PID 1 (shared image definition in molecule/systemd)
+  - name: elasticsearch-package
+    image: ${MOLECULE_DISTRO:-rockylinux/rockylinux:9}
+    # relative to the scenario directory
+    dockerfile: ../../../../molecule/systemd/Dockerfile.j2
+    pre_build_image: false
+    command: /lib/systemd/systemd
+    privileged: true
+    cgroupns_mode: host
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:rw
+    tmpfs:
+      - /run
+      - /run/lock
+provisioner:
+  name: ansible
+  # Same as the default scenario, but with the package installation method
+  playbooks:
+    prepare: ../default/prepare.yml
+    converge: ../default/converge.yml
+  env:
+    # The roles of this collection, so scenarios can use them by short name
+    ANSIBLE_ROLES_PATH: ${MOLECULE_PROJECT_DIRECTORY}/..
+  inventory:
+    group_vars:
+      all:
+        elasticsearch_install_method: package
+role_name_check: 1
+prerun: false
+scenario:
+  name: package
+verifier:
+  name: testinfra
+  directory: ../default/tests/
+  env:
+    INSTALL_METHOD: package

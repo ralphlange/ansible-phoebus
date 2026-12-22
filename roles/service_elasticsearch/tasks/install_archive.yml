@@ -1,0 +1,176 @@
+---
+# Set up what Elastic's packages would: account, release files owned by root,
+# configuration directory with the default files, systemd unit.
+
+- name: Create the Elasticsearch group
+  become: true
+  ansible.builtin.group:
+    name: "{{ elasticsearch_account }}"
+    system: true
+
+- name: Create the Elasticsearch user
+  become: true
+  ansible.builtin.user:
+    name: "{{ elasticsearch_account }}"
+    group: "{{ elasticsearch_account }}"
+    system: true
+    home: /nonexistent
+    create_home: false
+    shell: /sbin/nologin
+
+- name: Create the installation root
+  become: true
+  ansible.builtin.file:
+    path: "{{ elasticsearch_root }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# --- Release ---
+
+# Written last, so an interrupted installation is repeated
+- name: "Look for Elasticsearch {{ elasticsearch_version }}"
+  ansible.builtin.stat:
+    path: "{{ elasticsearch_root }}/elasticsearch-{{ elasticsearch_version }}/.installed"
+  register: elasticsearch_installed
+
+- name: "Install Elasticsearch {{ elasticsearch_version }}"
+  when: not elasticsearch_installed.stat.exists
+  become: true
+  vars:
+    elasticsearch_release_dir: "{{ elasticsearch_root }}/elasticsearch-{{ elasticsearch_version }}"
+    elasticsearch_archive: "elasticsearch-{{ elasticsearch_version }}-linux-{{ ansible_facts['architecture'] }}.tar.gz"
+    elasticsearch_archive_url: "{{ elasticsearch_archive_base_url }}/{{ elasticsearch_archive }}"
+  block:
+    - name: Remove an incomplete installation
+      ansible.builtin.file:
+        path: "{{ elasticsearch_release_dir }}"
+        state: absent
+
+    - name: Create the release directory
+      ansible.builtin.file:
+        path: "{{ elasticsearch_release_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Download Elasticsearch
+      ansible.builtin.get_url:
+        url: "{{ elasticsearch_archive_url }}"
+        dest: "{{ elasticsearch_root }}/{{ elasticsearch_archive }}"
+        checksum: "{{ elasticsearch_archive_checksum or ('sha512:' ~ elasticsearch_archive_url ~ '.sha512') }}"
+        owner: root
+        group: root
+        mode: "0644"
+      register: elasticsearch_download
+      retries: 3
+      delay: 10
+      until: elasticsearch_download is succeeded
+
+    # The archive's config directory is not world-readable, but the service
+    # has to read everything else
+    - name: Unpack Elasticsearch
+      ansible.builtin.unarchive:
+        src: "{{ elasticsearch_root }}/{{ elasticsearch_archive }}"
+        dest: "{{ elasticsearch_release_dir }}"
+        remote_src: true
+        owner: root
+        group: root
+        mode: "u=rwX,go=rX"
+        extra_opts:
+          - --strip-components=1
+
+    - name: Remove the downloaded archive
+      ansible.builtin.file:
+        path: "{{ elasticsearch_root }}/{{ elasticsearch_archive }}"
+        state: absent
+
+    - name: Mark the installation as complete
+      ansible.builtin.copy:
+        content: "{{ elasticsearch_version }}\n"
+        dest: "{{ elasticsearch_release_dir }}/.installed"
+        owner: root
+        group: root
+        mode: "0644"
+
+- name: "Select Elasticsearch {{ elasticsearch_version }}"
+  become: true
+  ansible.builtin.file:
+    src: "{{ elasticsearch_root }}/elasticsearch-{{ elasticsearch_version }}"
+    dest: "{{ elasticsearch_home }}"
+    state: link
+    owner: root
+    group: root
+  register: elasticsearch_selected
+  notify: Restart Elasticsearch
+
+# Elasticsearch may not write to its configuration directory, so it cannot
+# do this itself at startup
+- name: Convert an existing keystore to the format of the new release
+  become: true
+  ansible.builtin.command:
+    cmd: "{{ elasticsearch_home }}/bin/elasticsearch-keystore upgrade"
+    removes: "{{ elasticsearch_conf_dir }}/elasticsearch.keystore"
+  environment:
+    ES_PATH_CONF: "{{ elasticsearch_conf_dir }}"
+  when: elasticsearch_selected is changed
+
+# --- Default configuration ---
+
+- name: Create the configuration directories
+  become: true
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: "{{ elasticsearch_account }}"
+    mode: "2750"
+  loop:
+    - "{{ elasticsearch_conf_dir }}"
+    - "{{ elasticsearch_conf_dir }}/jvm.options.d"
+
+# These belong to the release, so they are updated with it. Local JVM options
+# go into jvm.options.d.
+- name: Install the release's JVM and logging configuration
+  become: true
+  ansible.builtin.copy:
+    src: "{{ elasticsearch_home }}/config/{{ item }}"
+    dest: "{{ elasticsearch_conf_dir }}/{{ item }}"
+    remote_src: true
+    owner: root
+    group: "{{ elasticsearch_account }}"
+    mode: "0640"
+  loop:
+    - jvm.options
+    - log4j2.properties
+  notify: Restart Elasticsearch
+
+- name: Install the default files for users and roles
+  become: true
+  ansible.builtin.copy:
+    src: "{{ elasticsearch_home }}/config/{{ item }}"
+    dest: "{{ elasticsearch_conf_dir }}/{{ item }}"
+    remote_src: true
+    force: false
+    owner: root
+    group: "{{ elasticsearch_account }}"
+    mode: "0640"
+  loop:
+    - role_mapping.yml
+    - roles.yml
+    - users
+    - users_roles
+
+# --- Service ---
+
+- name: Create the Elasticsearch systemd unit
+  become: true
+  ansible.builtin.template:
+    src: elasticsearch.service.j2
+    dest: "{{ elasticsearch_unit_file }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Elasticsearch

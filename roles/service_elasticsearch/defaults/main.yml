@@ -1,0 +1,84 @@
+---
+# Defaults for the service_elasticsearch role. See README.md and
+# meta/argument_specs.yml.
+
+# --- Installation -----------------------------------------------------------
+
+# archive: download the release and unpack it below elasticsearch_root
+# package: install the package from Elastic's repository with the system
+#          package manager (the distributions have no Elasticsearch packages)
+elasticsearch_install_method: archive
+
+# archive: release to install. Stay on 8.x: Phoebus 6 uses the Elasticsearch 8
+# Java client, which does not support a 9.x server.
+elasticsearch_version: "8.19.27"
+# archive: installation root
+elasticsearch_root: /opt/epics-tools/services/elasticsearch
+# archive: download location
+elasticsearch_archive_base_url: https://artifacts.elastic.co/downloads/elasticsearch
+# archive: "sha512:<hex digest>". By default, the download is verified against
+# the checksum file published next to it.
+elasticsearch_archive_checksum: ""
+
+# package: exact version to install. Empty: the newest one at installation;
+# after that, updates are left to the system administration.
+elasticsearch_package_version: ""
+# package: set up Elastic's package repository. false: the host already has
+# a repository with the package.
+elasticsearch_package_manage_repo: true
+# package: Elastic's repository (one per major version) and its signing key
+elasticsearch_package_repo_url: https://artifacts.elastic.co/packages/8.x
+elasticsearch_package_repo_key_url: https://artifacts.elastic.co/GPG-KEY-elasticsearch
+
+# --- Configuration ----------------------------------------------------------
+
+elasticsearch_data_dir: >-
+  {{ '/var/lib/elasticsearch' if elasticsearch_install_method == 'package' else elasticsearch_root ~ '/data' }}
+elasticsearch_logs_dir: >-
+  {{ '/var/log/elasticsearch' if elasticsearch_install_method == 'package' else elasticsearch_root ~ '/logs' }}
+
+elasticsearch_cluster_name: phoebus-elasticsearch
+elasticsearch_node_name: "{{ inventory_hostname }}"
+elasticsearch_node_roles: [master, data, ingest]
+
+# Address to listen on. Without security (see below), everyone who can reach
+# it has full access.
+elasticsearch_network_host: 127.0.0.1
+elasticsearch_http_port: 9200
+elasticsearch_transport_port: 9300
+
+# Clusters: set the discovery type to "" and list the seed hosts. The initial
+# master nodes are only needed until the cluster has formed for the first time.
+elasticsearch_discovery_type: single-node
+elasticsearch_seed_hosts: []
+elasticsearch_initial_master_nodes: []
+
+# Authentication and TLS. When enabled, the certificates, passwords etc. have
+# to be set up separately.
+elasticsearch_security_enabled: false
+elasticsearch_http_ssl_enabled: false
+elasticsearch_transport_ssl_enabled: false
+
+# Any other settings for elasticsearch.yml, as "setting.name": value.
+# They override the ones above.
+elasticsearch_extra_settings: {}
+
+# JVM heap. Empty: Elasticsearch decides (half of the host's memory).
+elasticsearch_heap_size: 1g
+# Java to run on. Empty: the JDK that comes with Elasticsearch (recommended).
+elasticsearch_java_home: ""
+
+# Raise vm.max_map_count when it is below what Elasticsearch needs
+elasticsearch_manage_sysctl: true
+
+# --- Service ----------------------------------------------------------------
+
+# Enable and start the service, and restart it when something changes.
+# false: only install and configure it (e.g. when building an image).
+elasticsearch_manage_service: true
+# Check that Elasticsearch came up
+elasticsearch_verify_service: true
+# Address for that check
+elasticsearch_check_address: >-
+  {{ '127.0.0.1' if elasticsearch_network_host in ['0.0.0.0', '::'] or elasticsearch_network_host is match('_')
+     else elasticsearch_network_host }}

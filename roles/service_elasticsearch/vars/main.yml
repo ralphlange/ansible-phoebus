@@ -1,0 +1,32 @@
+---
+# Fixed by Elastic's packages, and the same for the archive method
+elasticsearch_service: elasticsearch
+elasticsearch_account: elasticsearch
+
+elasticsearch_home: >-
+  {{ '/usr/share/elasticsearch' if elasticsearch_install_method == 'package' else elasticsearch_root ~ '/release' }}
+elasticsearch_conf_dir: >-
+  {{ '/etc/elasticsearch' if elasticsearch_install_method == 'package' else elasticsearch_root ~ '/config' }}
+
+elasticsearch_unit_file: "/etc/systemd/system/{{ elasticsearch_service }}.service"
+
+elasticsearch_min_map_count: 262144
+
+# Contents of elasticsearch.yml
+elasticsearch_settings: >-
+  {{ {'cluster.name': elasticsearch_cluster_name,
+      'node.name': elasticsearch_node_name,
+      'node.roles': elasticsearch_node_roles,
+      'path.data': elasticsearch_data_dir,
+      'path.logs': elasticsearch_logs_dir,
+      'network.host': elasticsearch_network_host,
+      'http.port': elasticsearch_http_port | int,
+      'transport.port': elasticsearch_transport_port | int,
+      'xpack.security.enabled': elasticsearch_security_enabled | bool,
+      'xpack.security.http.ssl.enabled': elasticsearch_http_ssl_enabled | bool,
+      'xpack.security.transport.ssl.enabled': elasticsearch_transport_ssl_enabled | bool}
+     | combine({'discovery.type': elasticsearch_discovery_type} if elasticsearch_discovery_type else {})
+     | combine({'discovery.seed_hosts': elasticsearch_seed_hosts} if elasticsearch_seed_hosts else {})
+     | combine({'cluster.initial_master_nodes': elasticsearch_initial_master_nodes}
+               if elasticsearch_initial_master_nodes else {})
+     | combine(elasticsearch_extra_settings) }}
