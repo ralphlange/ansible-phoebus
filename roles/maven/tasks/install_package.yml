@@ -1,0 +1,38 @@
+---
+- name: Install the Maven package (apt)
+  become: true
+  ansible.builtin.apt:
+    name: "{{ maven_packages.Debian }}"
+    state: present
+    update_cache: true
+  register: maven_apt
+  retries: 3
+  delay: 10
+  until: maven_apt is succeeded
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: Enable the Maven module stream on Enterprise Linux 9
+  become: true
+  ansible.builtin.command:
+    cmd: "dnf --assumeyes module enable maven:{{ maven_package_module_stream }}"
+  register: maven_module
+  changed_when: "'Nothing to do' not in maven_module.stdout"
+  retries: 3
+  delay: 10
+  until: maven_module is succeeded
+  when:
+    - ansible_facts['os_family'] == 'RedHat'
+    - ansible_facts['distribution'] != 'Fedora'
+    - ansible_facts['distribution_major_version'] == '9'
+    - maven_package_module_stream | string | length > 0
+
+- name: Install the Maven package (dnf)
+  become: true
+  ansible.builtin.package:
+    name: "{{ maven_packages.RedHat }}"
+    state: present
+  register: maven_dnf
+  retries: 3
+  delay: 10
+  until: maven_dnf is succeeded
+  when: ansible_facts['os_family'] == 'RedHat'

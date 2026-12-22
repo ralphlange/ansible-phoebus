@@ -1,0 +1,40 @@
+---
+# Defaults for the maven role. See README.md and meta/argument_specs.yml.
+
+# --- Installation -----------------------------------------------------------
+
+# archive: download the Apache release and unpack it below maven_root
+# package: install the distribution's Maven with the system package manager
+maven_install_method: archive
+
+# Maven is available as <maven_root>/maven, whichever way it was installed
+maven_root: /opt/epics-tools/lib
+
+# archive: release to install (package: the distribution decides)
+maven_version: "3.9.16"
+# archive: Maven repository to download from
+maven_archive_repo_url: https://repo.maven.apache.org/maven2
+# archive: "sha512:<hex digest>". By default, the download is verified against
+# the checksum file published next to it.
+maven_archive_checksum: ""
+
+# package: module stream to enable on Enterprise Linux 9, whose
+# non-modular Maven is 3.6
+maven_package_module_stream: "3.9"
+
+# --- Configuration ----------------------------------------------------------
+
+# Generate Maven's global settings (<maven_root>/maven/conf/settings.xml) from
+# the variables below. false: leave the file alone.
+maven_manage_settings: true
+# Local repository. Empty: Maven's default, ~/.m2/repository of each user.
+maven_local_repository: ""
+# Repository mirrors, a list of: id, url, mirror_of (default: central)
+maven_mirrors: []
+# Proxies, a list of: id, host, port, protocol (default: http),
+# non_proxy_hosts (default: none), username and password (optional; every
+# local user can read them)
+maven_proxies: []
+
+# Add Maven to PATH in login shells (/etc/profile.d/phoebus-maven.sh)
+maven_profile: false

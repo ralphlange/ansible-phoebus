@@ -1,0 +1,33 @@
+---
+# Entry point: only install Maven
+
+- name: Check the role variables
+  ansible.builtin.import_tasks: preflight.yml
+
+- name: Ensure the installation root exists
+  become: true
+  ansible.builtin.file:
+    path: "{{ maven_root }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install the Maven archive
+  ansible.builtin.import_tasks: install_archive.yml
+  when: maven_install_method == 'archive'
+
+- name: Install the Maven package
+  ansible.builtin.import_tasks: install_package.yml
+  when: maven_install_method == 'package'
+
+- name: Select the installed Maven
+  become: true
+  ansible.builtin.file:
+    src: >-
+      {{ maven_package_home if maven_install_method == 'package'
+         else maven_root ~ '/apache-maven-' ~ maven_version }}
+    dest: "{{ maven_root }}/maven"
+    state: link
+    owner: root
+    group: root

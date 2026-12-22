@@ -1,0 +1,20 @@
+---
+- name: Gather the facts needed by the maven role
+  ansible.builtin.setup:
+    gather_subset: [min]
+  when: ansible_facts['os_family'] is not defined
+
+- name: Check the maven role variables
+  ansible.builtin.assert:
+    that: maven_install_method in ['archive', 'package']
+    fail_msg: maven_install_method must be 'archive' or 'package'.
+    quiet: true
+
+- name: Check that the package method is supported
+  ansible.builtin.assert:
+    that: ansible_facts['os_family'] in maven_packages
+    fail_msg: >-
+      maven_install_method 'package' supports the {{ maven_packages.keys() | join(' and ') }}
+      families, not {{ ansible_facts['os_family'] }}.
+    quiet: true
+  when: maven_install_method == 'package'

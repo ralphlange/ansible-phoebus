@@ -1,0 +1,7 @@
+---
+# Running Maven needs a JDK, but the maven role does not install one
+- name: Prepare
+  hosts: all
+  become: true
+  roles:
+    - role: java

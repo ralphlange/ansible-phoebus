@@ -1,0 +1,64 @@
+---
+# Written last, so an interrupted installation is repeated
+- name: "Look for Maven {{ maven_version }}"
+  ansible.builtin.stat:
+    path: "{{ maven_root }}/apache-maven-{{ maven_version }}/.installed"
+  register: maven_installed
+
+- name: "Install Maven {{ maven_version }}"
+  when: not maven_installed.stat.exists
+  become: true
+  vars:
+    maven_release_dir: "{{ maven_root }}/apache-maven-{{ maven_version }}"
+    maven_archive: "apache-maven-{{ maven_version }}-bin.tar.gz"
+    maven_archive_url: "{{ maven_archive_repo_url }}/org/apache/maven/apache-maven/{{ maven_version }}/{{ maven_archive }}"
+  block:
+    - name: Remove an incomplete installation
+      ansible.builtin.file:
+        path: "{{ maven_release_dir }}"
+        state: absent
+
+    - name: Create the Maven directory
+      ansible.builtin.file:
+        path: "{{ maven_release_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Download Maven
+      ansible.builtin.get_url:
+        url: "{{ maven_archive_url }}"
+        dest: "{{ maven_root }}/{{ maven_archive }}"
+        checksum: "{{ maven_archive_checksum or ('sha512:' ~ maven_archive_url ~ '.sha512') }}"
+        owner: root
+        group: root
+        mode: "0644"
+      register: maven_download
+      # Maven Central limits the request rate
+      retries: 5
+      delay: 30
+      until: maven_download is succeeded
+
+    - name: Unpack Maven
+      ansible.builtin.unarchive:
+        src: "{{ maven_root }}/{{ maven_archive }}"
+        dest: "{{ maven_release_dir }}"
+        remote_src: true
+        owner: root
+        group: root
+        extra_opts:
+          - --strip-components=1
+
+    - name: Remove the downloaded archive
+      ansible.builtin.file:
+        path: "{{ maven_root }}/{{ maven_archive }}"
+        state: absent
+
+    - name: Mark the installation as complete
+      ansible.builtin.copy:
+        content: "{{ maven_version }}\n"
+        dest: "{{ maven_release_dir }}/.installed"
+        owner: root
+        group: root
+        mode: "0644"

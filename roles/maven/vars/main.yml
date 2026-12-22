@@ -1,0 +1,10 @@
+---
+# Same in the packages of all supported distributions
+maven_package_home: /usr/share/maven
+
+# The maven package of the RedHat family needs a "binding" that selects a JDK.
+# maven-unbound uses JAVA_HOME, like the Apache release, and does not pull in
+# a JDK of its own.
+maven_packages:
+  Debian: [maven]
+  RedHat: [maven, maven-unbound]

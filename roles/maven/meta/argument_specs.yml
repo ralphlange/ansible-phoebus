@@ -1,0 +1,89 @@
+---
+argument_specs:
+  main:
+    short_description: Install and configure Maven
+    options:
+      maven_install_method:
+        type: str
+        choices: [archive, package]
+        default: archive
+        description: "C(archive) unpacks the Apache release below I(maven_root), C(package) installs the distribution's Maven."
+      maven_root:
+        type: path
+        default: /opt/epics-tools/lib
+        description: "Directory with the maven link."
+      maven_version:
+        type: str
+        default: "3.9.16"
+        description: "Release to install (archive method)."
+      maven_archive_repo_url:
+        type: str
+        default: https://repo.maven.apache.org/maven2
+        description: "Maven repository to download the release from."
+      maven_archive_checksum:
+        type: str
+        default: ""
+        description: "Checksum (sha512:<hex digest>); default is the published checksum file."
+      maven_package_module_stream:
+        type: str
+        default: "3.9"
+        description: "Module stream to enable on Enterprise Linux 9 (package method); empty for none."
+      maven_manage_settings:
+        type: bool
+        default: true
+        description: "Generate the global settings.xml."
+      maven_local_repository:
+        type: str
+        default: ""
+        description: "Local repository; empty for ~/.m2/repository."
+      maven_mirrors:
+        type: list
+        elements: dict
+        default: []
+        description: "Repository mirrors."
+        options:
+          id:
+            type: str
+            required: true
+            description: "Unique name."
+          url:
+            type: str
+            required: true
+            description: "URL of the mirror."
+          mirror_of:
+            type: str
+            description: "What it mirrors, by default central."
+      maven_proxies:
+        type: list
+        elements: dict
+        default: []
+        description: "Proxies."
+        options:
+          id:
+            type: str
+            required: true
+            description: "Unique name."
+          host:
+            type: str
+            required: true
+            description: "Host name."
+          port:
+            type: int
+            required: true
+            description: "Port."
+          protocol:
+            type: str
+            description: "Protocol, by default http."
+          non_proxy_hosts:
+            type: str
+            description: "Hosts to connect to directly, separated by \"|\"."
+          username:
+            type: str
+            description: "User name."
+          password:
+            type: str
+            description: "Password."
+      maven_profile:
+        type: bool
+        default: false
+        description: "Add Maven to PATH in login shells."

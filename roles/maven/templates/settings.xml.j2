@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- {{ ansible_managed }} -->
+<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.2.0 https://maven.apache.org/xsd/settings-1.2.0.xsd">
+{% if maven_local_repository %}
+  <localRepository>{{ maven_local_repository | escape }}</localRepository>
+{% endif %}
+  <mirrors>
+{% for mirror in maven_mirrors %}
+    <mirror>
+      <id>{{ mirror.id | escape }}</id>
+      <mirrorOf>{{ mirror.mirror_of | default('central') | escape }}</mirrorOf>
+      <url>{{ mirror.url | escape }}</url>
+    </mirror>
+{% endfor %}
+    <!-- As in Maven's stock settings: no downloads through plain http -->
+    <mirror>
+      <id>maven-default-http-blocker</id>
+      <mirrorOf>external:http:*</mirrorOf>
+      <name>Pseudo repository to mirror external repositories initially using HTTP.</name>
+      <url>http://0.0.0.0/</url>
+      <blocked>true</blocked>
+    </mirror>
+  </mirrors>
+{% if maven_proxies %}
+  <proxies>
+{% for proxy in maven_proxies %}
+    <proxy>
+      <id>{{ proxy.id | escape }}</id>
+      <active>true</active>
+      <protocol>{{ proxy.protocol | default('http') | escape }}</protocol>
+      <host>{{ proxy.host | escape }}</host>
+      <port>{{ proxy.port }}</port>
+{% if proxy.username is defined %}
+      <username>{{ proxy.username | escape }}</username>
+      <password>{{ proxy.password | default('') | escape }}</password>
+{% endif %}
+{% if proxy.non_proxy_hosts is defined %}
+      <nonProxyHosts>{{ proxy.non_proxy_hosts | escape }}</nonProxyHosts>
+{% endif %}
+    </proxy>
+{% endfor %}
+  </proxies>
+{% endif %}
+</settings>

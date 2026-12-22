@@ -1,0 +1,6 @@
+---
+- name: Install Maven
+  ansible.builtin.import_tasks: install.yml
+
+- name: Configure Maven
+  ansible.builtin.import_tasks: configure.yml
